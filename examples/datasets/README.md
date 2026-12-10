@@ -13,7 +13,7 @@ these data.
 | `GPTS_CK95.txt` | Geomagnetic polarity timescale CK95 (start and end of each normal chron, in Ma) | `read_polarity` | chaos_paper, tests 1 and 3 |
 | `GPTS_2012.txt` | Geomagnetic polarity timescale GPTS 2012, same format as `GPTS_CK95.txt` | `read_polarity` | test 1 |
 | `CK95-GPTS2012.csv` | Table with both timescales, from which `GPTS_2012.txt` is extracted | — | — |
-| `Albertietal-SI-data.xlsx` | Supplementary data of Alberti et al. (2023), Maud Rise record | `XLSX` | test 3 (`main_alberti.jl`) |
+| `Albertietal-SI-data.xlsx` | Supplementary data of Alberti (2023), Maud Rise record | `XLSX` | test 3 (`main_alberti.jl`) |
 | `ThreeDL1.mat` | 3D geodynamo simulation (g10). **Not tracked in git** (93 MB); scripts skip it when missing | `MAT` | test 3 |
 | `convert_rpi.py` | Produces `Ziegler2011_RPI.csv` from the original Python pickle | — | — |
 | `convert_GPTS2012.jl` | Produces `GPTS_2012.txt` from `CK95-GPTS2012.csv` | — | — |
@@ -43,8 +43,10 @@ these data.
   Ogg, J. G., Schmitz, M. D. and Ogg, G. M. (eds.), *The Geologic Time Scale 2012*,
   Elsevier, 85–113.
   <!-- TODO: source of CK95-GPTS2012.csv -->
-- **Alberti et al. (2023)**: <!-- TODO: full reference and DOI of the paper whose
-  supplementary data this is -->
+- **Alberti (2023)**: Alberti, T. (2023). Supplementary Data for "Unveiling Geomagnetic
+  Reversals: Insights from Tipping Points Theory" (v1) [Data set]. Zenodo.
+  doi:[10.5281/zenodo.8340034](https://doi.org/10.5281/zenodo.8340034).
+  Redistributed here unchanged under its [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
 - **ThreeDL1**: <!-- TODO: reference of the 3D geodynamo simulation and where to obtain
   ThreeDL1.mat -->
 
