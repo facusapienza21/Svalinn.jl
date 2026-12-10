@@ -8,3 +8,9 @@
 # Example outputs: data and figures
 examples/**/data/
 examples/**/figures/
+
+# Except the figure of the paper (arXiv:2608.22463), generated in examples/chaos_paper
+!examples/chaos_paper/figures/
+
+# Input datasets are tracked in examples/datasets, except the ones too large for git
+examples/datasets/ThreeDL1.mat

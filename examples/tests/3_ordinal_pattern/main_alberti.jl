@@ -76,6 +76,7 @@ recompute    = false
 
 data_dir    = joinpath(@__DIR__, "data")
 results_dir = joinpath(data_dir, "results_alberti")
+datasets_dir = joinpath(@__DIR__, "..", "..", "datasets")   # shared input data of the examples
 fig_dir     = joinpath(@__DIR__, "figures")
 mkpath(results_dir); mkpath(fig_dir)
 const COL_ALB = colorant"#8e44ad"
@@ -108,7 +109,7 @@ end
 # ======================================================================================
 # Data: samples in depth order, merged duplicates, segments between gaps (no interpolation)
 # ======================================================================================
-xs_alb = XLSX.readxlsx(joinpath(data_dir, "Albertietal-SI-data.xlsx"))["Foglio1"]
+xs_alb = XLSX.readxlsx(joinpath(datasets_dir, "Albertietal-SI-data.xlsx"))["Foglio1"]
 depth_cm, incl = Float64[], Float64[]
 for r in 2:XLSX.get_dimension(xs_alb).stop.row_number
     dv, iv = xs_alb[r, 1], xs_alb[r, 2]

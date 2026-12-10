@@ -87,7 +87,7 @@ gap_factor   = 1.0
 gap_max(τ)   = gap_factor * τ * model_dt          # Ma
 recompute    = false   # true -> ignore the cache and rerun every θ
 
-data_dir    = joinpath(@__DIR__, "..", "..", "..", "3_ordinal_pattern", "data")   # observations
+datasets_dir    = joinpath(@__DIR__, "..", "..", "..", "..", "datasets")   # shared input data of the examples
 results_dir = joinpath(@__DIR__, "data", "results")                                # this model
 fig_dir     = joinpath(@__DIR__, "figures")
 mkpath(results_dir); mkpath(fig_dir)
@@ -162,8 +162,8 @@ end
 # ======================================================================================
 # RPI records (Ziegler et al. 2011 compilation): signed with the CK95 GPTS, resampled
 # onto the 1 kyr grid over the last 2 Ma, short/sparse records dropped.
-rpi  = read_rpi(joinpath(data_dir, "Ziegler2011_RPI.csv"); name = :Ziegler2011, min_age = 5.0)
-gpts = read_polarity(joinpath(data_dir, "GPTS_CK95.txt"); name = :GPTS_CK95, polarity = :reverse)
+rpi  = read_rpi(joinpath(datasets_dir, "Ziegler2011_RPI.csv"); name = :Ziegler2011, min_age = 5.0)
+gpts = read_polarity(joinpath(datasets_dir, "GPTS_CK95.txt"); name = :GPTS_CK95, polarity = :reverse)
 t_common      = collect(range(-2.0, 0.0; step = model_dt))
 rpi_resampled = [to_signed(resample(ds, t_common), gpts) for ds in rpi.datasets]
 span(ds)      = last(ds.time) - first(ds.time)
@@ -186,13 +186,13 @@ end
 
 # Reference points for the entropy–complexity plane of the main figure (all at τ_rpi on the
 # 1 kyr grid)
-padm2m   = read_synthesis(joinpath(data_dir, "PADM2Mstar.mat"); name = :PADM2M)
-sint2000 = read_synthesis(joinpath(data_dir, "Sint2000.mat");   name = :Sint2000)
+padm2m   = read_synthesis(joinpath(datasets_dir, "PADM2Mstar.mat"); name = :PADM2M)
+sint2000 = read_synthesis(joinpath(datasets_dir, "Sint2000.mat");   name = :Sint2000)
 HC_padm2m, HC_sint2000 = HC(vals(padm2m), τ_rpi), HC(vals(sint2000), τ_rpi)
 HC_g12 = HC(vals(simulate(model = :G12, saveat = model_dt, tspan = (-2.0, 70.0))), τ_rpi)
 # ThreeDL1: 3D geodynamo simulation (g10). Its time unit is undocumented; assumed years
 # (gives a mean reversal interval of tens of kyr, printed as a sanity check).
-dl1_file = joinpath(data_dir, "ThreeDL1.mat")
+dl1_file = joinpath(datasets_dir, "ThreeDL1.mat")
 HC_dl1 = if isfile(dl1_file)
     dl1 = matread(dl1_file)
     t_dl1, g10 = vec(dl1["time"]) .* 1e-6, vec(dl1["g10"])

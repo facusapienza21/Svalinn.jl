@@ -46,14 +46,14 @@ function filtered_normal_chrons(starts::Vector{Float64}, stops::Vector{Float64};
 end
 
 # Polarity timescales tested against:
-#   main       — CK95 (Cande & Kent 1995), ≤ min_age: data/GPTS_CK95.txt
+#   main       — CK95 (Cande & Kent 1995), ≤ min_age: examples/datasets/GPTS_CK95.txt
 #   background — CK95, full record (no age cut)
-#   background — Ogg2012 (GPTS 2012), ≤ min_age: data/GPTS_2012.txt (converted from the last 4
-#                columns of data/CK95-GPTS2012.csv by data/convert_GPTS2012.jl)
-data_dir  = joinpath(@__DIR__, "..", "..", "..", "1_chron_length", "data")   # observations
+#   background — Ogg2012 (GPTS 2012), ≤ min_age: examples/datasets/GPTS_2012.txt (converted from the last 4
+#                columns of examples/datasets/CK95-GPTS2012.csv by examples/datasets/convert_GPTS2012.jl)
+datasets_dir  = joinpath(@__DIR__, "..", "..", "..", "..", "datasets")   # shared input data of the examples
 sim_dir   = joinpath(@__DIR__, "data", "simulations")                        # this model
-gpts_file      = joinpath(data_dir, "GPTS_CK95.txt")
-gpts2012_file  = joinpath(data_dir, "GPTS_2012.txt")
+gpts_file      = joinpath(datasets_dir, "GPTS_CK95.txt")
+gpts2012_file  = joinpath(datasets_dir, "GPTS_2012.txt")
 gpts      = read_polarity(gpts_file; name = :GPTS_CK95, min_age = min_age)
 gpts_full = read_polarity(gpts_file; name = :GPTS_CK95_full, min_age = Inf)
 gpts2012  = read_polarity(gpts2012_file; name = :GPTS2012, min_age = min_age)

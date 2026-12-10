@@ -360,9 +360,9 @@ println("Sanity check θ=0: mean R / sem = $(round(z0, digits = 2)) " *
 # ======================================================================================
 # Real data: PADM2M / Sint-2000, same pipeline
 # ======================================================================================
-data_dir = joinpath(@__DIR__, "data")
-padm2m   = read_synthesis(joinpath(data_dir, "PADM2Mstar.mat"); name = :PADM2M)
-sint2000 = read_synthesis(joinpath(data_dir, "Sint2000.mat");   name = :Sint2000)
+datasets_dir = joinpath(@__DIR__, "..", "..", "datasets")   # shared input data of the examples
+padm2m   = read_synthesis(joinpath(datasets_dir, "PADM2Mstar.mat"); name = :PADM2M)
+sint2000 = read_synthesis(joinpath(datasets_dir, "Sint2000.mat");   name = :Sint2000)
 
 # CK95 ages, used ONLY to label the detected transitions (and to drop anything else).
 known_reversals = [
