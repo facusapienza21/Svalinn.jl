@@ -23,3 +23,10 @@ It simulates axial-dipole models, detects reversals and chrons in their trajecto
 - **Reversals and chrons**: reversal detection during integration (zero crossing or
   hysteresis with threshold `h0`), and conversion to chron sequences.
 - **Statistics**: the `H` statistic and Poisson/KS tests for clustering of chrons.
+
+## Paper figures
+
+- [`examples/chaos_paper/`](examples/chaos_paper): Figure 6 of F. Sapienza, *Noise Effects
+  on Ordinal Pattern Statistics via Majorization*,
+  [arXiv:2608.22463](https://arxiv.org/abs/2608.22463) (2026), with its pinned environment
+  and data. See the README in that folder.

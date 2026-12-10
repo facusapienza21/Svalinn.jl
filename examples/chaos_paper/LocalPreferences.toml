@@ -1,0 +1,6 @@
+# OrdinaryDiffEqBDF 2.4.4 references SciMLBase.AutoDespecialize in its precompile
+# workload, but the SciMLBase version this environment resolves to (3.39.1, capped by
+# other SciML packages in the manifest) predates that symbol. Skipping that workload
+# avoids the precompile failure; nothing else in the package uses it.
+[OrdinaryDiffEqBDF]
+PrecompileAutoDespecialize = false

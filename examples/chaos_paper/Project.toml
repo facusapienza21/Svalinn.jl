@@ -1,0 +1,13 @@
+[deps]
+ComplexityMeasures = "ab4b797d-85ee-42ba-b621-05d793b346a2"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+NoisyCE = "c3f3777e-a493-47fb-88ac-35f075ee333f"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+StatsOrdinalPatterns = "8611b07d-f603-454a-913b-9db0632d0769"
+Svalinn = "7e39cb1a-a0c9-4701-8d3b-a8bbe11af1db"
+
+# Listed so that the preference in LocalPreferences.toml applies to this indirect dependency
+[extras]
+OrdinaryDiffEqBDF = "6ad6398a-0878-4a85-9266-38940aa047c8"
