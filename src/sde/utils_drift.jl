@@ -1,0 +1,98 @@
+# ======================================================================================
+# Drift: interface for the deterministic part v(X) of a scalar SDE
+#
+#     dX = v(X) dt + ḡ ζ dt     (ζ: OU process, or white noise in the limit θ → 0)
+#
+# A new model defines a subtype of `AbstractDrift` and, at minimum, methods for `drift`
+# and `equilibrium`. The solver (`simulate_colored_sde`) only uses the flow of the
+# deterministic part, `drift_flow`; by default this is computed with RK4, and a model with
+# a closed-form flow should override it (see `LogisticDoubleWell` in models/Davis2021.jl).
+#
+# Example:
+#
+#     struct MyDrift <: Svalinn.AbstractDrift
+#         a :: Float64
+#     end
+#     Svalinn.drift(d::MyDrift, x)     = -d.a * x * (x^2 - 1)
+#     Svalinn.equilibrium(d::MyDrift)  = 1.0
+# ======================================================================================
+
+"""
+    AbstractDrift
+
+Supertype for the drift `v(X)` of a scalar SDE solved by `simulate_colored_sde`.
+
+Required methods:
+- `drift(d, x)`        : the drift v(x)
+- `equilibrium(d)`     : positive stable equilibrium; trajectories are returned
+                         normalized by it, and it is the default initial condition
+
+Optional methods:
+- `drift_flow(d, x, h)`  : solution at time h of dx/dt = v(x) from x (default: RK4)
+- `relaxation_time(d)`   : deterministic relaxation time around the equilibrium; sets the
+                           default integration step (default: 1/|v'(x*)|, numerically)
+- `observable(d, x)`     : dipole returned and used for reversal detection
+                           (default: x / equilibrium(d), so equilibria sit at ±1)
+"""
+abstract type AbstractDrift end
+
+"""
+    observable(d::AbstractDrift, x) -> dipole
+
+Dipole associated with the state `x`: what the solver returns at the `saveat` times and
+what reversal detection is applied to. The default is `x / equilibrium(d)`, so that the
+stable states of an odd drift sit at ±1. Override it when the state is not the dipole
+itself (e.g. a phase, see `PhaseDrift`).
+"""
+observable(d::AbstractDrift, x) = x / equilibrium(d)
+
+"""
+    drift(d::AbstractDrift, x) -> v(x)
+
+Drift of the SDE. Must be defined for every subtype of `AbstractDrift`.
+"""
+function drift end
+
+"""
+    equilibrium(d::AbstractDrift) -> x* > 0
+
+Positive stable equilibrium of `drift(d, ⋅)`. Used to normalize the returned trajectory
+(so that equilibria sit at ±1 when the drift is odd) and as the default initial condition.
+Must be defined for every subtype of `AbstractDrift`.
+"""
+function equilibrium end
+
+"""
+    relaxation_time(d::AbstractDrift) -> τ
+
+Deterministic relaxation time around the positive equilibrium x*, τ = 1/|v'(x*)|.
+The default computes v'(x*) by central differences; override it when known in closed form.
+"""
+function relaxation_time(d::AbstractDrift)
+    x = equilibrium(d)
+    ε = 1e-6 * abs(x)
+    return 1 / abs((drift(d, x + ε) - drift(d, x - ε)) / (2ε))
+end
+
+"""
+    drift_flow(d::AbstractDrift, x, h) -> x(h)
+
+Solution at time `h` of the deterministic ODE dx/dt = v(x) started at `x`. Used for the
+drift half-steps of the Strang splitting in `simulate_colored_sde`.
+
+The default uses classical RK4 with sub-steps no longer than `relaxation_time(d) / 20`.
+The splitting half-steps are much shorter than that, so this is normally a single RK4 step
+with error O((h/τ)⁵). Override it when the flow is known in closed form.
+"""
+function drift_flow(d::AbstractDrift, x::Float64, h::Float64)
+    n  = max(1, ceil(Int, abs(h) / (relaxation_time(d) / 20)))
+    δ  = h / n
+    for _ in 1:n
+        k1 = drift(d, x)
+        k2 = drift(d, x + δ / 2 * k1)
+        k3 = drift(d, x + δ / 2 * k2)
+        k4 = drift(d, x + δ * k3)
+        x += δ / 6 * (k1 + 2k2 + 2k3 + k4)
+    end
+    return x
+end

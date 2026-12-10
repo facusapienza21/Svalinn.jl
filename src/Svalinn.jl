@@ -20,7 +20,8 @@ export ParticleFilterResult
 # Data I/O and processing
 export read_synthesis, read_polarity, read_rpi, to_absolute, to_signed, resample, add_noise
 
-# Models
+# SDE solver with colored noise, and models
+export AbstractDrift, LogisticDoubleWell, simulate_colored_sde
 export simulate
 
 # Reversals and chrons
@@ -46,12 +47,19 @@ include("show.jl")       # Base.show methods for the dataset types
 include("reversals.jl")
 
 # ---------------------------------------------------------------------------------------
+# SDE: scalar SDE with additive colored (OU) or white noise, for any drift
+# ---------------------------------------------------------------------------------------
+include("sde/utils_noise.jl")    # exact OU / white-noise increments (Gillespie, 1996)
+include("sde/utils_drift.jl")    # AbstractDrift interface: drift, drift_flow (RK4 default)
+include("sde/solver.jl")         # simulate_colored_sde: Strang splitting, reversal detection
+
+# ---------------------------------------------------------------------------------------
 # Models: stochastic geodynamo models and the `simulate(; model = ...)` dispatcher
 # ---------------------------------------------------------------------------------------
 include("models/Davis2021.jl")   # Davis et al. (2021): bistable dipole + OU (colored) noise
 include("models/G12.jl")         # Gissinger (2012): three-component geodynamo model
 include("models/P09.jl")         # Petrelis et al. (2009): stochastic phase model
-include("models/DW.jl")          # double-well potential with white noise
+include("models/DW.jl")          # logistic double well with white noise (Davis2021 at θ = 0)
 include("models/models.jl")      # simulate(; model = :G12 | :P09 | :DW | :Davis2021)
 
 # ---------------------------------------------------------------------------------------

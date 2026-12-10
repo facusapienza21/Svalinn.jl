@@ -46,6 +46,18 @@ end
 
 _vals(ds) = [Float64(v.value) for v in ds.value]
 
+# Test drifts for the generic interface: no closed-form flow, so the RK4 default is used
+struct _LogisticNoFlow <: Svalinn.AbstractDrift
+    γ :: Float64
+    X̄ :: Float64
+end
+Svalinn.drift(d::_LogisticNoFlow, x) = -d.γ * (x / d.X̄) * (abs(x) - d.X̄)
+Svalinn.equilibrium(d::_LogisticNoFlow) = d.X̄
+
+struct _CubicWell <: Svalinn.AbstractDrift end
+Svalinn.drift(::_CubicWell, x) = x - x^3
+Svalinn.equilibrium(::_CubicWell) = 1.0
+
 function test_Davis2021()
 
     # ===================================================================================
@@ -105,7 +117,7 @@ function test_Davis2021()
     @testset "Drift flow is the exact flow of v" begin
         γ, X̄ = 1.3, 2.0
         v(x) = -γ * (x / X̄) * (abs(x) - X̄)
-        flow(x, h) = S._davis2021_exact_drift_flow(x, h, γ, X̄)
+        flow(x, h) = S.drift_flow(S.LogisticDoubleWell(γ, X̄), x, h)
         for x in (-5.0, -2.0, -0.3, 0.0, 1e-8, 0.7, 2.0, 6.0)
             @test flow(x, 0.0) ≈ x
             @test flow(flow(x, 0.3), 0.5) ≈ flow(x, 0.8) rtol = 1e-12 atol = 1e-14  # semigroup
@@ -119,12 +131,12 @@ function test_Davis2021()
 
     @testset "Time grid lands exactly on saveat" begin
         sv = collect(-1.0:0.1:0.0)
-        ts = S._davis2021_time_stops((-1.0, 0.0), sv, 0.03)
+        ts = S._time_stops((-1.0, 0.0), sv, 0.03)
         @test ts[1] == -1.0 && ts[end] == 0.0
         @test all(s -> s in ts, sv)
         @test maximum(diff(ts)) <= 0.03 + 1e-12
         @test issorted(ts)
-        ts2 = S._davis2021_time_stops((-1.0, 0.0), [-0.55, -0.123], 0.1)
+        ts2 = S._time_stops((-1.0, 0.0), [-0.55, -0.123], 0.1)
         @test (-0.55 in ts2) && (-0.123 in ts2)
         @test maximum(diff(ts2)) <= 0.1 + 1e-12
     end
@@ -136,7 +148,7 @@ function test_Davis2021()
         detect(criterion; h0 = nothing) = begin
             rev, state = Float64[], :normal
             for i in 2:length(t)
-                state = S._davis2021_reversal_step!(rev, state, t[i-1], x[i-1], t[i], x[i];
+                state = S._reversal_step!(rev, state, t[i-1], x[i-1], t[i], x[i];
                                                     criterion = criterion, h0 = h0)
             end
             rev
@@ -162,6 +174,52 @@ function test_Davis2021()
         @test_throws ArgumentError simulate(; model = :Davis2021, kw..., saveat = [0.0, -1.0])
         @test_throws ArgumentError simulate(; model = :Davis2021, kw..., detect_reversals = true,
                                              criterion = :foo)
+    end
+
+    # ===================================================================================
+    # Generic drift interface (src/sde/utils_drift.jl)
+    # ===================================================================================
+    @testset "Generic drift: RK4 fallback and default relaxation time" begin
+        γ, X̄ = 1.3, 2.0
+        exact = S.LogisticDoubleWell(γ, X̄)
+        rk4   = _LogisticNoFlow(γ, X̄)                  # same drift, no closed-form flow
+        @test S.relaxation_time(rk4) ≈ 1 / γ rtol = 1e-6
+        for x in (-4.0, -1.0, -0.2, 0.3, 2.0, 5.0)
+            for h in (1e-3, 5e-3)                     # splitting half-steps: dt/2 ≲ 0.005τ
+                @test S.drift_flow(rk4, x, h) ≈ S.drift_flow(exact, x, h) rtol = 1e-10
+            end
+            @test S.drift_flow(rk4, x, 0.5) ≈ S.drift_flow(exact, x, 0.5) rtol = 1e-5
+        end
+        # Same seed and same grid ⇒ same noise; trajectories differ only by the drift-flow
+        # error. (dt is fixed: the default would follow the numerical relaxation time,
+        # which differs in the last digits and can change the number of sub-steps.)
+        kw = (; ḡ = 1.0, θ = 0.05, σ = 10.0, tspan = (-20.0, 0.0), saveat = 0.1, seed = 3,
+                dt = 0.005)
+        a = simulate_colored_sde(exact; kw...)
+        b = simulate_colored_sde(rk4; kw...)
+        @test _vals(a) ≈ _vals(b) rtol = 1e-6
+    end
+
+    @testset "DW model is Davis2021 at θ = 0" begin
+        kw = (; tspan = (-2.0, 0.0), saveat = 0.001, dt = 1e-4, seed = 5,
+                detect_reversals = true, h0 = 0.5)
+        dw = simulate(; model = :DW, kw...)
+        dv = simulate(; model = :Davis2021, θ = 0.0, kw...)
+        @test dw.name == :DW
+        @test _vals(dw) ≈ _vals(dv) rtol = 1e-8
+        @test dw.reversals ≈ dv.reversals rtol = 1e-8
+    end
+
+    @testset "Generic drift: stationary density of a cubic double well (RK4 flow)" begin
+        # dx = (x - x³) dt + s dW, U = x⁴/4 - x²/2, p ∝ exp(-2U/s²); here s = ḡ (θσ = 0.5)
+        ḡ  = 0.6
+        Uc(x) = x^4 / 4 - x^2 / 2
+        xs = range(-4, 4; length = 200_001)
+        w  = exp.(-2 .* Uc.(xs) ./ ḡ^2)
+        Ex2_ref = sum(xs .^ 2 .* w) / sum(w)
+        ds = simulate_colored_sde(_CubicWell(); ḡ = ḡ, θ = 0.0, σ = 0.5,
+                                  tspan = (-20_000.0, 0.0), saveat = 0.05, seed = 4)
+        @test mean(abs2, _vals(ds)) ≈ Ex2_ref rtol = 0.03
     end
 
     # ===================================================================================
