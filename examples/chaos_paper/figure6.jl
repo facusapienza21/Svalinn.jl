@@ -11,9 +11,10 @@
 #   julia --project=examples/chaos_paper examples/chaos_paper/figure6.jl
 # The script activates the chaos_paper environment itself. Input data are read from
 # examples/datasets/ and figures are written to figures/ (next to this script).
-# Set `template_mode = true` below for a fast layout preview, and
-# `run_tau_sweep = false` to skip the τ-dependence analysis (its panel is then a
-# placeholder and the standalone fraction-vs-τ figure is not produced).
+# Set `template_mode = true` below for a fast layout preview. The τ-dependence analysis
+# (last panel) is slow and off by default: its panel is then a placeholder and the
+# standalone fraction-vs-τ figure is not produced. Set `run_tau_sweep = true` to
+# reproduce the full Figure 6 of the paper.
 # ============================================================
 
 ENV["GKSwstype"] = "100"
@@ -87,9 +88,9 @@ mkpath(figure_folder)
 template_mode = false
 
 # τ-dependence analysis (subplot 10 and the standalone fraction-vs-τ figure). It is by
-# far the most expensive part of the script; set to false to skip it, in which case
-# subplot 10 shows a placeholder.
-run_tau_sweep = true
+# far the most expensive part of the script (hours with B_sweep = 10000), so it is off by
+# default and subplot 10 shows a placeholder. Set to true to reproduce the full Figure 6.
+run_tau_sweep = false
 tau_sweep_available = run_tau_sweep && !template_mode
 
 const d       = 5

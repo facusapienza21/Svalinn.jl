@@ -39,9 +39,11 @@ julia +1.10.6 --project=examples/chaos_paper -e 'using Pkg; Pkg.instantiate()'
 julia +1.10.6 --project=examples/chaos_paper examples/chaos_paper/figure6.jl
 ```
 
-The full run is long (10 000 bootstrap replicates per test and a sweep over the embedding
-delay). For a quick check of the layout, set `template_mode = true` at the top of the
-script; set `run_tau_sweep = false` to skip the delay sweep.
+By default the script skips the sweep over the embedding delay (the last panel, "Test
+sensitivity to τ"), which takes far longer than the rest of the figure. That panel then
+shows a placeholder. To reproduce the full Figure 6 of the paper, set
+`run_tau_sweep = true` at the top of the script; this also writes the standalone
+`rpi_fraction_tau.*` figure. For a quick check of the layout, set `template_mode = true`.
 
 ## Dependencies
 

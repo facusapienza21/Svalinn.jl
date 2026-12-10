@@ -1389,8 +1389,8 @@ version = "1.2.0"
 
 [[deps.NoisyCE]]
 deps = ["ComplexityMeasures", "LinearAlgebra", "Plots", "Statistics"]
-git-tree-sha1 = "3af7269df8f80263844804eab5aea597b08004d8"
-repo-rev = "block-bootstrap"
+git-tree-sha1 = "d314455b5094cde463cb86513b5797e62e43be33"
+repo-rev = "v1.0.0"
 repo-url = "https://github.com/facusapienza21/NoisyCE.jl"
 uuid = "c3f3777e-a493-47fb-88ac-35f075ee333f"
 version = "1.0.0"
