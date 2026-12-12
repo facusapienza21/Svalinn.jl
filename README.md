@@ -1,9 +1,6 @@
 # Svalinn
 
-[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://facusapienza21.github.io/Svalinn.jl/stable/)
-[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://facusapienza21.github.io/Svalinn.jl/dev/)
 [![Build Status](https://github.com/facusapienza21/Svalinn.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/facusapienza21/Svalinn.jl/actions/workflows/CI.yml?query=branch%3Amain)
-[![Coverage](https://codecov.io/gh/facusapienza21/Svalinn.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/facusapienza21/Svalinn.jl)
 
 Svalinn is a Julia package for testing stochastic and dynamical models of geomagnetic polarity reversals against the paleomagnetic record.
 It simulates axial-dipole models, detects reversals and chrons in their trajectories, and compares them with observed polarity timescales and paleointensity records through statistical tests.
@@ -30,3 +27,11 @@ It simulates axial-dipole models, detects reversals and chrons in their trajecto
   on Ordinal Pattern Statistics via Majorization*,
   [arXiv:2608.22463](https://arxiv.org/abs/2608.22463) (2026), with its pinned environment
   and data. See the README in that folder.
+- [`examples/tests/`](examples/tests): Figures 2–4 of F. Sapienza, F. Valdez, P. Groisman
+  and K. Gwirtz, *Memory as the Price of Reduction: Correlations in Stochastic Models of
+  the Geodynamo*, with the (θ, σ) calibration and the
+  three tests. See the README in that folder.
+
+The input datasets of the examples are published data from other authors, redistributed
+in [`examples/datasets/`](examples/datasets) with their sources, licenses and references.
+Please cite the original sources when using them.

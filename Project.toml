@@ -1,7 +1,7 @@
 name = "Svalinn"
 uuid = "7e39cb1a-a0c9-4701-8d3b-a8bbe11af1db"
 authors = ["Facundo Sapienza <fsapienza@dm.uba.ar>"]
-version = "0.1.0"
+version = "0.1.1"
 
 [deps]
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
