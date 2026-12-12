@@ -86,7 +86,7 @@ to_kyr(τ) = 1000 * τ * dt_alb
 
 # ordinal patterns as code sequences (StatsOrdinalPatterns' own encoder)
 op_codes(x, τ) = SOP._op_codes(x, m_op, τ)
-code_freqs(c)  = SOP._code_frequencies!(zeros(factorial(m_op)), c)
+code_freqs(c)  = (p = zeros(factorial(m_op)); for k in c; p[k] += 1.0; end; p ./ length(c))
 function HC_codes(c, τ)
     sc = StatisticalComplexity(; o = OrdinalPatterns(; m = m_op, τ = τ))
     C  = complexity(sc, Probabilities(code_freqs(c)))

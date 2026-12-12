@@ -109,7 +109,7 @@ HC(x, τ) = entropy_complexity(StatisticalComplexity(; o = OrdinalPatterns(; m =
 # patterns that survive the gap filter. With no pattern dropped it reproduces
 # `test_op_majorization(x, y, B; m, d = τ, …)` exactly.
 op_codes(x, τ) = SOP._op_codes(x, m_op, τ)
-code_freqs(c)  = SOP._code_frequencies!(zeros(factorial(m_op)), c)   # all m! probabilities
+code_freqs(c)  = (p = zeros(factorial(m_op)); for k in c; p[k] += 1.0; end; p ./ length(c))   # all m! probabilities
 
 "(H, C) from a code sequence (same normalization as `HC` on a series)."
 function HC_codes(c, τ)
