@@ -24,8 +24,8 @@
 # re-running to restyle the figure is fast.
 #
 # Output (figures/):
-#   summary.pdf   main.tex Figure fig:ordinal-pattern —
-#                 a) RPI examples, b) % records passing vs θ, c) entropy–complexity plane
+#   test3_figure.pdf   manuscript Figure fig:ordinal-pattern —
+#                      a) RPI examples, b) % records passing vs θ, c) entropy–complexity plane
 
 using Pkg
 Pkg.activate(joinpath(@__DIR__, "..", ".."))
@@ -103,7 +103,15 @@ HC(x, τ) = entropy_complexity(StatisticalComplexity(; o = OrdinalPatterns(; m =
 # patterns that survive the gap filter. With no pattern dropped it reproduces
 # `test_op_majorization(x, y, B; m, d = τ, …)` exactly.
 op_codes(x, τ) = SOP._op_codes(x, m_op, τ)
-code_freqs(c)  = SOP._code_frequencies!(zeros(factorial(m_op)), c)   # all m! probabilities
+"Relative frequencies of the m! pattern codes in the code sequence `c` (all m! probabilities)."
+function code_freqs(c)
+    p = zeros(factorial(m_op))
+    for k in c
+        p[k] += 1.0
+    end
+    p ./= length(c)
+    return p
+end
 
 "(H, C) from a code sequence (same normalization as `HC` on a series)."
 function HC_codes(c, τ)
@@ -436,6 +444,6 @@ function draw_rings!(fig, sp, points, xl, yl; r = 1.5, color = :black, linewidth
     return fig
 end
 draw_rings!(fig, 3, HC_rpi, CE_XLIMS, CE_YLIMS)
-savefig(fig, joinpath(fig_dir, "summary.pdf"))
+savefig(fig, joinpath(fig_dir, "test3_figure.pdf"))
 
-println("\nFigure saved to $(joinpath(fig_dir, "summary.pdf"))")
+println("\nFigure saved to $(joinpath(fig_dir, "test3_figure.pdf"))")

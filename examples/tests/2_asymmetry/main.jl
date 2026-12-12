@@ -32,13 +32,11 @@
 # that keeps the θ = 0 curve symmetric (aligning on T0− adds the whole hovering interval
 # T0+ − T0− to the recovery side). For the data T0− = T0+, so T0 = T0−.
 #
-# Outputs (simulation cache is separate from sweep_theta_reversal_windows.jl's; NOTE: the
-# old analyze_theta_reversal_windows.jl writes asymmetry_summary.pdf and
-# reversal_data_closeup.pdf to the same figures/ folder and would overwrite these):
+# Outputs:
 #   data/simulations_R/   theta_XX_events.txt, theta_XX_curve.txt, theta_XX_params.txt
 #                         (per-θ parameter stamp: a θ is recomputed automatically if any
 #                         parameter, e.g. h or h0, changed), master.txt, params.txt
-#   figures/asymmetry_summary.pdf
+#   figures/test2_figure.pdf       (manuscript Figure fig:asymmetry)
 #   figures/reversal_data_closeup.pdf
 #   figures/delta_distribution.pdf
 #   figures/sde_times_check.pdf    (all crossing times drawn on a few short SDE runs)
@@ -723,7 +721,7 @@ main_fig  = plot(rev_strip, row2, row3; layout = grid(3, 1))
 # No margins here: they would override the per-panel margins of every subplot.
 fig = plot(main_fig, legend_fig; layout = @layout([a{0.84w} b]), size = (2300, 1350))
 Plots.GR.setarrowsize(REGION_ARROW_SIZE)   # arrow-head size of the region arrows
-savefig(fig, joinpath(fig_dir, "asymmetry_summary.pdf"))
+savefig(fig, joinpath(fig_dir, "test2_figure.pdf"))
 
 # ======================================================================================
 # Plot helpers for the diagnostic figures (real time axis, Ma; signed X_t)
@@ -876,4 +874,4 @@ sde_fig = plot(sde_rows...;
                size = (2200, 1100), plot_title = "SDE — " * TIMES_LEGEND, plot_titlefontsize = 10)
 savefig(sde_fig, joinpath(fig_dir, "sde_times_check.pdf"))
 
-println("\nFigures saved to $fig_dir (asymmetry_summary, reversal_data_closeup, delta_distribution, sde_times_check)")
+println("\nFigures saved to $fig_dir (test2_figure, reversal_data_closeup, delta_distribution, sde_times_check)")
