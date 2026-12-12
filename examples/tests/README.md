@@ -27,7 +27,7 @@ contain the majorization code used in Test No3. Neither fork is released:
 
 - ComplexityMeasures.jl:
   [facusapienza21/ComplexityMeasures.jl](https://github.com/facusapienza21/ComplexityMeasures.jl)
-  at commit `ef2ffe0` (branch `majorization`)
+  at tag `geodynamica-v1` (commit `ef2ffe0`)
 - StatsOrdinalPatterns.jl:
   [facusapienza21/StatsOrdinalPatterns.jl](https://github.com/facusapienza21/StatsOrdinalPatterns.jl)
   at tag `chaos-paper-v1`

@@ -296,7 +296,7 @@ version = "1.1.1+0"
 [[deps.ComplexityMeasures]]
 deps = ["Combinatorics", "DelayEmbeddings", "Distances", "FFTW", "KrylovKit", "LinearAlgebra", "Neighborhood", "QuadGK", "Random", "Reexport", "SparseArrays", "SpecialFunctions", "StateSpaceSets", "StaticArrays", "Statistics", "StatsBase", "StatsFuns", "Wavelets"]
 git-tree-sha1 = "98790beb3e77a243eaba7aa06afec7bc4a977404"
-repo-rev = "ef2ffe0854efff6be5acd3924c62780a2ed20e1d"
+repo-rev = "geodynamica-v1"
 repo-url = "https://github.com/facusapienza21/ComplexityMeasures.jl"
 uuid = "ab4b797d-85ee-42ba-b621-05d793b346a2"
 version = "3.12.1"
