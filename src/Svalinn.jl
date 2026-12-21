@@ -47,10 +47,14 @@ include("show.jl")       # Base.show methods for the dataset types
 include("reversals.jl")
 
 # ---------------------------------------------------------------------------------------
-# SDE: scalar SDE with additive colored (OU) or white noise, for any drift
+# Dynamics: building blocks of a model (drift, and later noise)
 # ---------------------------------------------------------------------------------------
-include("sde/utils_noise.jl")    # exact OU / white-noise increments (Gillespie, 1996)
-include("sde/utils_drift.jl")    # AbstractDrift interface: drift, drift_flow (RK4 default)
+include("dynamics/drift.jl")     # AbstractDrift interface: drift, drift_flow (RK4 default)
+
+# ---------------------------------------------------------------------------------------
+# SDE: numerics for a scalar SDE with additive colored (OU) or white noise, for any drift
+# ---------------------------------------------------------------------------------------
+include("sde/noise_kernels.jl")  # exact OU / white-noise increments (Gillespie, 1996)
 include("sde/solver.jl")         # simulate_colored_sde: Strang splitting, reversal detection
 
 # ---------------------------------------------------------------------------------------

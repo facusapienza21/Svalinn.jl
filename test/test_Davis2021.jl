@@ -177,7 +177,7 @@ function test_Davis2021()
     end
 
     # ===================================================================================
-    # Generic drift interface (src/sde/utils_drift.jl)
+    # Generic drift interface (src/dynamics/drift.jl)
     # ===================================================================================
     @testset "Generic drift: RK4 fallback and default relaxation time" begin
         γ, X̄ = 1.3, 2.0
