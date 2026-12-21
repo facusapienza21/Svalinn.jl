@@ -6,7 +6,8 @@ using StochasticDiffEq
 using Random
 using Statistics
 using StatsBase: sample, Weights
-using Distributions: Uniform
+using Distributions: Uniform, Distribution, UnivariateDistribution,
+                     MultivariateDistribution, logpdf
 using HypothesisTests: ExactOneSampleKSTest, ApproximateOneSampleKSTest,
                         ApproximateTwoSampleKSTest
 import HypothesisTests: pvalue
@@ -15,7 +16,6 @@ import HypothesisTests: pvalue
 export AbstractData, AbstractPaleointensity
 export AbsolutePaleointensity, RelativePaleointensity, SignedPaleointensity
 export SynthesisDataset, RawData, RawDataCollection, PolarityDataset
-export ParticleFilterResult
 
 # Data I/O and processing
 export read_synthesis, read_polarity, read_rpi, to_absolute, to_signed, resample, add_noise
@@ -31,8 +31,12 @@ export reversal_callback, chrons, simulate_chrons, chron_lengths, filter_short_r
 # Statistics and hypothesis tests
 export H_statistic, poisson_ks_test, plot_H_cdf, chrons_ks_test, ChronsKSTest, pvalue
 
+# Observation models
+export AbstractObservationModel, AdditiveObservation, logpdf_obs, sample_obs
+
 # Filtering
-# export particle_filter_loglikelihood, resample_multinomial, resample_systematic  # disabled, see filtering.jl
+export StateSpaceModel, particle_filter, ParticleFilterResult
+export resample_multinomial, resample_systematic
 
 # ---------------------------------------------------------------------------------------
 # Data: types, readers/converters for paleomagnetic records, and pretty printing
@@ -75,10 +79,13 @@ include("models/models.jl")      # simulate(; model = :G12 | :P09 | :DW | :Davis
 include("stats/utils.jl")            # H_statistic
 include("stats/htest/poisson.jl")    # poisson_ks_test, plot_H_cdf: are reversals Poisson?
 include("stats/htest/KS_chrons.jl")  # chrons_ks_test: data vs simulated chrons (2-sample KS)
+include("stats/observation_model.jl") # AbstractObservationModel: g(y | x), AdditiveObservation
 
 # ---------------------------------------------------------------------------------------
 # Filtering: particle filter for model likelihoods on observed records
 # ---------------------------------------------------------------------------------------
-include("filtering.jl")
+include("filtering/model.jl")            # StateSpaceModel: drift + noise + observation model
+include("filtering/resampling.jl")       # resample_systematic, resample_multinomial
+include("filtering/particle_filter.jl")  # particle_filter, ParticleFilterResult
 
 end
