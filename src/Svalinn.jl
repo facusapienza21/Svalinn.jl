@@ -57,6 +57,7 @@ include("dynamics/noise.jl")     # AbstractNoise: OUNoise (colored), WhiteNoise
 # SDE: numerics for a scalar SDE with additive colored (OU) or white noise, for any drift
 # ---------------------------------------------------------------------------------------
 include("sde/noise_kernels.jl")  # exact OU / white-noise increments (Gillespie, 1996), noise_step
+include("sde/step.jl")           # sde_step: one Strang-splitting step (solver and filter)
 include("sde/solver.jl")         # simulate_colored_sde: Strang splitting, reversal detection
 
 # ---------------------------------------------------------------------------------------
