@@ -4,7 +4,7 @@
 # ======================================================================================
 
 """
-    LogisticDoubleWell(γ, X̄) <: AbstractDrift
+    LogisticDoubleWell(γ, X̄) <: AbstractDrift{1}
 
 Drift of the Davis et al. (2021) model,
 
@@ -16,7 +16,7 @@ with stable equilibria at ``\\pm\\bar{X}`` and relaxation rate ``\\gamma``. For 
 (and by odd symmetry for ``X < 0``), ``dX/dt = v(X)`` is the logistic equation, so its
 flow is known in closed form (`drift_flow` is exact).
 """
-struct LogisticDoubleWell <: AbstractDrift
+struct LogisticDoubleWell <: AbstractDrift{1}
     γ  :: Float64
     X̄  :: Float64
 end

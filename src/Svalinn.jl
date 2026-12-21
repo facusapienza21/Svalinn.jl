@@ -20,8 +20,9 @@ export ParticleFilterResult
 # Data I/O and processing
 export read_synthesis, read_polarity, read_rpi, to_absolute, to_signed, resample, add_noise
 
-# SDE solver with colored noise, and models
-export AbstractDrift, LogisticDoubleWell, simulate_colored_sde
+# Dynamics (drift and noise), SDE solver, and models
+export AbstractDrift, AbstractNoise, OUNoise, WhiteNoise
+export LogisticDoubleWell, simulate_colored_sde
 export simulate
 
 # Reversals and chrons
@@ -47,14 +48,15 @@ include("show.jl")       # Base.show methods for the dataset types
 include("reversals.jl")
 
 # ---------------------------------------------------------------------------------------
-# Dynamics: building blocks of a model (drift, and later noise)
+# Dynamics: building blocks of a model (drift and noise)
 # ---------------------------------------------------------------------------------------
 include("dynamics/drift.jl")     # AbstractDrift interface: drift, drift_flow (RK4 default)
+include("dynamics/noise.jl")     # AbstractNoise: OUNoise (colored), WhiteNoise
 
 # ---------------------------------------------------------------------------------------
 # SDE: numerics for a scalar SDE with additive colored (OU) or white noise, for any drift
 # ---------------------------------------------------------------------------------------
-include("sde/noise_kernels.jl")  # exact OU / white-noise increments (Gillespie, 1996)
+include("sde/noise_kernels.jl")  # exact OU / white-noise increments (Gillespie, 1996), noise_step
 include("sde/solver.jl")         # simulate_colored_sde: Strang splitting, reversal detection
 
 # ---------------------------------------------------------------------------------------

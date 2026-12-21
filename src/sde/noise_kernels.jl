@@ -1,5 +1,5 @@
 # ======================================================================================
-# Noise: exact increments of the stochastic forcing over a step of any length.
+# Noise kernels: exact increments of the stochastic forcing over a step of any length.
 #
 # Colored noise (θ > 0): ζ is an Ornstein–Uhlenbeck process, so over any step the pair
 # (ζ_{t+δt}, ∫ζ ds) is EXACTLY jointly Gaussian (Gillespie, 1996) and is sampled from its
@@ -28,7 +28,8 @@ function _ou_bracket(u::Float64)
 end
 
 """
-    _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64) -> (ζ_next, ΔI)
+    _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64,
+                   rng = Random.default_rng()) -> (ζ_next, ΔI)
 
 Exact update over a step `δt` of an OU process ζ_t described by the SDE
 
@@ -57,14 +58,16 @@ distribution conditional on ζ_{t+δt}; the shared n₁ carries their correlatio
 Σ₂₂ is computed as cθ³ ⋅ `_ou_bracket(δt / θ)`, which avoids catastrophic cancellation
 in the closed form when δt ≪ θ.
 
-Returns ζ_{t+δt} and the increment ΔI = I_{t+δt} - I_t (independent of I_t).
+Returns ζ_{t+δt} and the increment ΔI = I_{t+δt} - I_t (independent of I_t). The two
+standard normals are drawn from `rng`, n₁ first.
 
 # References
 - Gillespie, D. T. (1996). Exact numerical simulation of the Ornstein–Uhlenbeck process
   and its integral. *Physical Review E*, 54(2), 2084–2091.
   https://doi.org/10.1103/PhysRevE.54.2084
 """
-function _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64)
+function _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64,
+                        rng::AbstractRNG = Random.default_rng())
     α = exp(-δt / θ)
 
     # Mean of (ζ_{t+δt}, ΔI)
@@ -81,7 +84,7 @@ function _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64)
     L21 = Σ12 / L11
     L22 = sqrt(max(Σ22 - L21^2, 0.0))   # clamp tiny negative roundoff
 
-    n1, n2 = randn(), randn()
+    n1, n2 = randn(rng), randn(rng)
     ζ_next = μ_ζ + L11 * n1
     ΔI     = μ_I + L21 * n1 + L22 * n2
 
@@ -89,9 +92,34 @@ function _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64)
 end
 
 """
-    _white_noise_step(δt::Float64, σ::Float64) -> ΔI
+    _white_noise_step(δt::Float64, σ::Float64, rng = Random.default_rng()) -> ΔI
 
 Increment over a step `δt` of the white-noise limit of the OU integral, with `σ` the
-limiting product θσ: ΔI ~ N(0, 2σ⋅δt).
+limiting product θσ (the intensity `D` of `WhiteNoise`): ΔI ~ N(0, 2σ⋅δt).
 """
-_white_noise_step(δt::Float64, σ::Float64) = sqrt(2σ * δt) * randn()
+_white_noise_step(δt::Float64, σ::Float64, rng::AbstractRNG = Random.default_rng()) =
+    sqrt(2σ * δt) * randn(rng)
+
+# --------------------------------------------------------------------------------------
+# noise_step: one exact step of a noise model (dynamics/noise.jl)
+# --------------------------------------------------------------------------------------
+
+"""
+    noise_step(n::AbstractNoise, ζ, Δt, rng) -> (ζ_next, kick)
+
+Exact increment of the noise `n` over a step `Δt`, from internal state `ζ`. Returns the
+new internal state and the kick added to `X` in the noise part of the splitting:
+
+- `OUNoise`    : `kick = g ⋅ ∫_t^{t+Δt} η_s ds`, sampled jointly with `η_{t+Δt}`
+                 (`_exact_ou_step`, Gillespie, 1996).
+- `WhiteNoise` : `kick = g ⋅ √(2D) ΔW`; the internal state stays `ζ` (unused).
+"""
+function noise_step(n::OUNoise, ζ::Float64, Δt::Float64, rng::AbstractRNG)
+    c = 2 * n.σ² / n.θ               # diffusion constant of dη = -η/θ dt + √c dW
+    ζ_next, ΔI = _exact_ou_step(ζ, Δt, n.θ, c, rng)
+    return ζ_next, n.g * ΔI
+end
+
+function noise_step(n::WhiteNoise, ζ::Float64, Δt::Float64, rng::AbstractRNG)
+    return ζ, n.g * _white_noise_step(Δt, n.D, rng)
+end

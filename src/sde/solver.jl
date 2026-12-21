@@ -61,7 +61,7 @@ function _reversal_step!(reversals::Vector{Float64}, state::Symbol,
 end
 
 """
-    simulate_colored_sde(d::AbstractDrift; ḡ, θ, σ, tspan, saveat, dt, X0, z0, seed,
+    simulate_colored_sde(d::AbstractDrift{1}; ḡ, θ, σ, tspan, saveat, dt, X0, z0, seed,
                          detect_reversals, criterion, h0, name)
         -> SynthesisDataset{SignedPaleointensity}
 
@@ -121,7 +121,7 @@ noise kick per step is at most its white-noise value ``\\bar{g}^2\\, 2\\sigma\\t
   and its integral. *Physical Review E*, 54(2), 2084–2091.
   https://doi.org/10.1103/PhysRevE.54.2084
 """
-function simulate_colored_sde(d::AbstractDrift;
+function simulate_colored_sde(d::AbstractDrift{1};
     ḡ      :: Real,
     θ      :: Real,
     σ      :: Real,
