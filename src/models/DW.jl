@@ -4,20 +4,23 @@
 
 Simulate the double-well dipole model driven by white noise,
 
-    dx = -γ (x/x̄)(|x| - x̄) dt + √(2σ) dW,
+```math
+dx = -\\gamma \\frac{x}{\\bar{x}}\\left(|x| - \\bar{x}\\right) dt + \\sqrt{2\\sigma}\\, dW,
+```
 
-with stable equilibria at ±x̄. This is the drift of the Davis et al. (2021) model
-(`LogisticDoubleWell`) with white instead of colored noise, i.e. the `θ = 0` limit of
-`simulate_Davis2021`. Parameters are given per kyr; times (`tspan`, `saveat`, `dt`) are
-in Ma. Returns `x/x̄` (equilibria at ±1) in a `SynthesisDataset` named `:DW`.
+with stable equilibria at ``\\pm\\bar{x}``. This is the drift of the
+[Davis_Buffett_2021](@citet) model (`LogisticDoubleWell`) with white instead of colored
+noise, i.e. the ``\\theta = 0`` limit of `simulate_Davis2021`. Parameters are given per
+kyr; times (`tspan`, `saveat`, `dt`) are in Ma. Returns ``x/\\bar{x}`` (equilibria at
+``\\pm 1``) in a `SynthesisDataset` named `:DW`.
 
-Solved with `simulate_colored_sde` (θ = 0): Strang splitting with the exact logistic
-drift flow and exact Gaussian noise increments.
+Solved with `simulate_colored_sde` (``\\theta = 0``): Strang splitting with the exact
+logistic drift flow and exact Gaussian noise increments.
 
 # Arguments
 - `γ`      : relaxation rate in kyr⁻¹ (default `0.1`)
 - `x̄`      : equilibrium dipole moment in A m² (default `5.23e22`)
-- `σ`      : diffusivity per kyr, noise amplitude √(2σ) (default `0.34e44`)
+- `σ`      : diffusivity per kyr, noise amplitude ``\\sqrt{2\\sigma}`` (default `0.34e44`)
 - `tspan`  : time span in Ma, negative = past (default `(-2.0, 0.0)`)
 - `saveat` : output step in Ma (default `0.001`, i.e. 1 kyr), or a vector of times
 - `dt`     : maximum integration step in Ma (default `0.01` relaxation times)
@@ -26,7 +29,7 @@ drift flow and exact Gaussian noise increments.
                    in the returned dataset's `reversals` field
 - `criterion` : `:zero_crossing` or `:Gammaitoni1998` (default; hysteresis with
                 threshold `h0`, see `reversal_callback`)
-- `h0`        : threshold for `criterion = :Gammaitoni1998`, in units of `x/x̄`
+- `h0`        : threshold for `criterion = :Gammaitoni1998`, in units of ``x/\\bar{x}``
 """
 function simulate_DW(;
     γ::Float64      = 0.1,      # kyr^{-1}

@@ -20,19 +20,20 @@
 """
     AbstractDrift
 
-Supertype for the drift `v(X)` of a scalar SDE solved by `simulate_colored_sde`.
+Supertype for the drift ``v(X)`` of a scalar SDE solved by `simulate_colored_sde`.
 
 Required methods:
-- `drift(d, x)`        : the drift v(x)
-- `equilibrium(d)`     : positive stable equilibrium; trajectories are returned
+- `drift(d, x)`        : the drift ``v(x)``
+- `equilibrium(d)`     : positive stable equilibrium ``x^*``; trajectories are returned
                          normalized by it, and it is the default initial condition
 
 Optional methods:
-- `drift_flow(d, x, h)`  : solution at time h of dx/dt = v(x) from x (default: RK4)
+- `drift_flow(d, x, h)`  : solution at time ``h`` of ``dx/dt = v(x)`` from ``x``
+                           (default: RK4)
 - `relaxation_time(d)`   : deterministic relaxation time around the equilibrium; sets the
-                           default integration step (default: 1/|v'(x*)|, numerically)
+                           default integration step (default: ``1/|v'(x^*)|``, numerically)
 - `observable(d, x)`     : dipole returned and used for reversal detection
-                           (default: x / equilibrium(d), so equilibria sit at ±1)
+                           (default: ``x / x^*``, so equilibria sit at ``\\pm 1``)
 """
 abstract type AbstractDrift end
 
@@ -41,7 +42,7 @@ abstract type AbstractDrift end
 
 Dipole associated with the state `x`: what the solver returns at the `saveat` times and
 what reversal detection is applied to. The default is `x / equilibrium(d)`, so that the
-stable states of an odd drift sit at ±1. Override it when the state is not the dipole
+stable states of an odd drift sit at ``\\pm 1``. Override it when the state is not the dipole
 itself (e.g. a phase, see `PhaseDrift`).
 """
 observable(d::AbstractDrift, x) = x / equilibrium(d)
@@ -56,8 +57,9 @@ function drift end
 """
     equilibrium(d::AbstractDrift) -> x* > 0
 
-Positive stable equilibrium of `drift(d, ⋅)`. Used to normalize the returned trajectory
-(so that equilibria sit at ±1 when the drift is odd) and as the default initial condition.
+Positive stable equilibrium ``x^*`` of `drift(d, ⋅)`. Used to normalize the returned
+trajectory (so that equilibria sit at ``\\pm 1`` when the drift is odd) and as the default
+initial condition.
 Must be defined for every subtype of `AbstractDrift`.
 """
 function equilibrium end
@@ -65,8 +67,9 @@ function equilibrium end
 """
     relaxation_time(d::AbstractDrift) -> τ
 
-Deterministic relaxation time around the positive equilibrium x*, τ = 1/|v'(x*)|.
-The default computes v'(x*) by central differences; override it when known in closed form.
+Deterministic relaxation time around the positive equilibrium ``x^*``,
+``\\tau = 1/|v'(x^*)|``. The default computes ``v'(x^*)`` by central differences; override
+it when known in closed form.
 """
 function relaxation_time(d::AbstractDrift)
     x = equilibrium(d)
@@ -77,12 +80,13 @@ end
 """
     drift_flow(d::AbstractDrift, x, h) -> x(h)
 
-Solution at time `h` of the deterministic ODE dx/dt = v(x) started at `x`. Used for the
-drift half-steps of the Strang splitting in `simulate_colored_sde`.
+Solution at time ``h`` of the deterministic ODE ``dx/dt = v(x)`` started at ``x``. Used
+for the drift half-steps of the Strang splitting in `simulate_colored_sde`.
 
 The default uses classical RK4 with sub-steps no longer than `relaxation_time(d) / 20`.
 The splitting half-steps are much shorter than that, so this is normally a single RK4 step
-with error O((h/τ)⁵). Override it when the flow is known in closed form.
+with error ``O\\left((h/\\tau)^5\\right)``. Override it when the flow is known in closed
+form.
 """
 function drift_flow(d::AbstractDrift, x::Float64, h::Float64)
     n  = max(1, ceil(Int, abs(h) / (relaxation_time(d) / 20)))

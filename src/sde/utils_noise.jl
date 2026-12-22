@@ -12,11 +12,21 @@
 
 Dimensionless bracket in the variance of the OU integral (see `_exact_ou_step`),
 
-        Σ₂₂ = cθ³ ⋅ _ou_bracket(δt / θ),   _ou_bracket(u) = u - 2(1 - e^{-u}) + 1/2 (1 - e^{-2u}).
+```math
+\\Sigma_{22} = c\\,\\theta^3\\, b\\!\\left(\\frac{\\delta t}{\\theta}\\right),
+\\qquad
+b(u) = u - 2\\left(1 - e^{-u}\\right) + \\frac{1}{2}\\left(1 - e^{-2u}\\right).
+```
 
-For small u the terms of the closed form are O(1) but cancel down to O(u³), so in floating
-point the closed form loses all precision (and can turn negative). For u < 1e-3 the Taylor
-series u³/3 - u⁴/4 + 7u⁵/60 is used instead; the omitted terms are O(u⁶) < 1e-18.
+For small ``u`` the terms of the closed form are ``O(1)`` but cancel down to ``O(u^3)``,
+so in floating point the closed form loses all precision (and can turn negative). For
+``u < 10^{-3}`` the Taylor series
+
+```math
+b(u) = \\frac{u^3}{3} - \\frac{u^4}{4} + \\frac{7 u^5}{60} + O(u^6)
+```
+
+is used instead; the omitted terms are below ``10^{-18}``.
 """
 function _ou_bracket(u::Float64)
     if u < 1e-3
@@ -30,39 +40,55 @@ end
 """
     _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64) -> (ζ_next, ΔI)
 
-Exact update over a step `δt` of an OU process ζ_t described by the SDE
+Exact update over a step `δt` of an OU process ``\\zeta_t`` described by the SDE
 
-        dζ_t = - ζ_t / θ dt + √c dW_t
+```math
+d\\zeta_t = -\\frac{\\zeta_t}{\\theta}\\, dt + \\sqrt{c}\\, dW_t,
+```
 
-together with its integral I_t = ∫₀ᵗ ζ_s ds (Gillespie, 1996). For any δt > 0, the pair
-(ζ_{t+δt}, I_{t+δt}) conditional on (ζ_t, I_t) is normal N(μ, Σ) with α = exp(- δt / θ) and
+together with its integral ``I_t = \\int_0^t \\zeta_s\\, ds`` [Gillespie_1996](@cite).
+For any ``\\delta t > 0``, the pair ``(\\zeta_{t+\\delta t}, I_{t+\\delta t})`` conditional
+on ``(\\zeta_t, I_t)`` is normal, ``\\mathcal{N}(\\mu, \\Sigma)``, with
+``\\alpha = e^{-\\delta t / \\theta}`` and
 
-        μ = [ ζ_t ⋅ α ,  I_t + θ ⋅ ζ_t ⋅ (1 - α) ]
-        Σ = [ (cθ / 2) ⋅ (1 - α^2)       (cθ^2 / 2) ⋅ (1 - α)^2
-              (cθ^2 / 2) ⋅ (1 - α)^2     cθ^3 [ δt / θ - 2(1 - α) + 1/2 (1 - α^2) ] ]
+```math
+\\mu =
+\\begin{pmatrix}
+\\alpha\\, \\zeta_t \\\\
+I_t + \\theta\\, (1 - \\alpha)\\, \\zeta_t
+\\end{pmatrix},
+\\qquad
+\\Sigma =
+\\begin{pmatrix}
+\\dfrac{c\\theta}{2} \\left(1 - \\alpha^2\\right) & \\dfrac{c\\theta^2}{2} (1 - \\alpha)^2 \\\\[1ex]
+\\dfrac{c\\theta^2}{2} (1 - \\alpha)^2 &
+c\\theta^3 \\left[\\dfrac{\\delta t}{\\theta} - 2(1 - \\alpha) + \\dfrac{1}{2}\\left(1 - \\alpha^2\\right)\\right]
+\\end{pmatrix}.
+```
 
-The updated (ζ_{t+δt}, I_{t+δt}) is then generated as
+The update is then
 
-        (ζ_{t+δt}, I_{t+δt}) = μ + L ⋅ n
+```math
+\\begin{pmatrix} \\zeta_{t+\\delta t} \\\\ I_{t+\\delta t} \\end{pmatrix} = \\mu + L\\, n,
+\\qquad
+L =
+\\begin{pmatrix}
+\\sqrt{\\Sigma_{11}} & 0 \\\\
+\\Sigma_{12} / \\sqrt{\\Sigma_{11}} & \\sqrt{\\Sigma_{22} - \\Sigma_{12}^2 / \\Sigma_{11}}
+\\end{pmatrix},
+```
 
-where n = (n₁, n₂) are two independent standard normals and L is the Cholesky factor of
-Σ (Σ = L Lᵀ):
+where ``n = (n_1, n_2)`` are two independent standard normals and ``L`` is the Cholesky
+factor of ``\\Sigma = L L^\\top``. That is, ``\\zeta_{t+\\delta t}`` is drawn from its
+marginal distribution and ``I_{t+\\delta t}`` from its distribution conditional on
+``\\zeta_{t+\\delta t}``; the shared ``n_1`` carries their correlation.
 
-        L = [ √Σ₁₁               0
-              Σ₁₂ / √Σ₁₁    √(Σ₂₂ - Σ₁₂² / Σ₁₁) ]
+``\\Sigma_{22}`` is computed as ``c\\theta^3\\, b(\\delta t / \\theta)`` with
+`_ou_bracket`, which avoids catastrophic cancellation in the closed form when
+``\\delta t \\ll \\theta``.
 
-That is, ζ_{t+δt} is drawn from its marginal distribution and I_{t+δt} from its
-distribution conditional on ζ_{t+δt}; the shared n₁ carries their correlation.
-
-Σ₂₂ is computed as cθ³ ⋅ `_ou_bracket(δt / θ)`, which avoids catastrophic cancellation
-in the closed form when δt ≪ θ.
-
-Returns ζ_{t+δt} and the increment ΔI = I_{t+δt} - I_t (independent of I_t).
-
-# References
-- Gillespie, D. T. (1996). Exact numerical simulation of the Ornstein–Uhlenbeck process
-  and its integral. *Physical Review E*, 54(2), 2084–2091.
-  https://doi.org/10.1103/PhysRevE.54.2084
+Returns ``\\zeta_{t+\\delta t}`` and the increment
+``\\Delta I = I_{t+\\delta t} - I_t``, which does not depend on ``I_t``.
 """
 function _exact_ou_step(ζ::Float64, δt::Float64, θ::Float64, c::Float64)
     α = exp(-δt / θ)
@@ -92,6 +118,6 @@ end
     _white_noise_step(δt::Float64, σ::Float64) -> ΔI
 
 Increment over a step `δt` of the white-noise limit of the OU integral, with `σ` the
-limiting product θσ: ΔI ~ N(0, 2σ⋅δt).
+limiting product ``\\theta\\sigma``: ``\\Delta I \\sim \\mathcal{N}(0,\\, 2\\sigma\\,\\delta t)``.
 """
 _white_noise_step(δt::Float64, σ::Float64) = sqrt(2σ * δt) * randn()

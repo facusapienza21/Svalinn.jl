@@ -18,3 +18,6 @@ examples/**/figures/
 
 # Input datasets are tracked in examples/datasets, except the ones too large for git
 examples/datasets/ThreeDL1.mat
+
+# Manifest of the quick-start environment (resolved on instantiate)
+examples/quick_start/Manifest.toml

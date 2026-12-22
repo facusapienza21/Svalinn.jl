@@ -106,7 +106,7 @@ exact when the model provides it, RK4 otherwise), a full noise step, and another
 half-step. The noise step is exact at any step size:
 
 - `θ > 0`: the pair ``(\\int_t^{t+dt} \\zeta\\,ds,\\ \\zeta_{t+dt})`` is sampled from its
-  exact joint Gaussian transition (Gillespie, 1996), so `dt` does not need to resolve `θ`.
+  exact joint Gaussian transition [Gillespie_1996](@cite), so `dt` does not need to resolve `θ`.
   Exact integration of the OU process is possible for any time step, and direct
   numerical integration of the augmented `(X, ζ)` system should be avoided: it produces
   artificial spikes (spurious reversals) in the limit `θ → 0`.
@@ -115,11 +115,6 @@ half-step. The noise step is exact at any step size:
 The remaining discretization error is the splitting error between drift and noise,
 controlled by `dt / relaxation_time(d)`. It does not depend on `θ`: the variance of the
 noise kick per step is at most its white-noise value ``\\bar{g}^2\\, 2\\sigma\\theta\\, dt``.
-
-# References
-- Gillespie, D. T. (1996). Exact numerical simulation of the Ornstein–Uhlenbeck process
-  and its integral. *Physical Review E*, 54(2), 2084–2091.
-  https://doi.org/10.1103/PhysRevE.54.2084
 """
 function simulate_colored_sde(d::AbstractDrift;
     ḡ      :: Real,
