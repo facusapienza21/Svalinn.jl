@@ -41,6 +41,33 @@ Optional methods:
                            (default: x / equilibrium(d), so equilibria sit at ±1)
 
 The defaults of `relaxation_time` and `observable` are defined for `D = 1` only.
+
+# Examples
+A cubic double well ``v(x) = a\\, x \\left(1 - x^2/\\bar{x}^2\\right)``, with stable
+equilibria at ``\\pm \\bar{x}``. Define the type and the two required methods (extend
+them with the `Svalinn.` prefix):
+```julia
+using Svalinn, Random
+
+struct CubicDoubleWell <: AbstractDrift{1}
+    a :: Float64    # rate (Myr⁻¹)
+    x̄ :: Float64    # position of the wells
+end
+Svalinn.drift(d::CubicDoubleWell, x)    = d.a * x * (1 - (x / d.x̄)^2)
+Svalinn.equilibrium(d::CubicDoubleWell) = d.x̄
+
+d = CubicDoubleWell(100.0, 1.0)
+Svalinn.relaxation_time(d)              # 1/|v'(x̄)| = 1/(2a) = 0.005 Myr (default, numerical)
+```
+The optional methods take their defaults (RK4 flow, numerical relaxation time,
+observable ``x/\\bar{x}``). Simulate it with colored noise over the last 2 Myr:
+```julia
+θ  = 0.5e-3                                     # correlation time (Myr)
+n  = OUNoise(; σ = sqrt(1 / (2θ)), θ = θ, g = 5.0)
+ds = simulate_colored_sde(d, n; tspan = (-2.0, 0.0), saveat = 1e-3, rng = Xoshiro(1),
+                          detect_reversals = true, h0 = 0.5)
+ds.reversals                                    # times of the reversals (Myr)
+```
 """
 abstract type AbstractDrift{D} end
 
