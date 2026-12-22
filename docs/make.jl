@@ -15,12 +15,17 @@ Pkg.instantiate()
 ENV["GKSwstype"] = "100"
 
 using Documenter
+using DocumenterCitations
 using Svalinn
 
 DocMeta.setdocmeta!(Svalinn, :DocTestSetup, :(using Svalinn); recursive = true)
 
+# Bibliography for `[key](@cite)` citations, listed in references.md
+bib = CitationBibliography(joinpath(@__DIR__, "src", "refs.bib"); style = :authoryear)
+
 makedocs(
     modules = [Svalinn],
+    plugins = [bib],
     authors = "Facundo Sapienza <fsapienza@dm.uba.ar>",
     repo = Remotes.GitHub("facusapienza21", "Svalinn.jl"),
     sitename = "Svalinn.jl",
@@ -32,6 +37,9 @@ makedocs(
     ),
     pages = [
         "Home" => "index.md",
+        "Tutorials" => [
+            "Quick start" => "tutorials/quick_start.md"
+        ],
         "How to use Svalinn" => [
             "Data" => "data.md",
             "Models" => "models.md",
@@ -39,7 +47,8 @@ makedocs(
             "Reversals and chrons" => "reversals.md",
             "Statistics" => "statistics.md",
             "API" => "api.md"
-        ]
+        ],
+        "References" => "references.md"
     ],
     checkdocs = :none,
     # Local reading: report broken references and docstring problems as warnings
