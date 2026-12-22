@@ -1,4 +1,6 @@
-# Svalinn
+<p align="center">
+  <img src="docs/src/assets/logo_name.svg" alt="Svalinn.jl" width="250">
+</p>
 
 [![Build Status](https://github.com/facusapienza21/Svalinn.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/facusapienza21/Svalinn.jl/actions/workflows/CI.yml?query=branch%3Amain)
 

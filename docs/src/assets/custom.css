@@ -1,0 +1,4 @@
+/* Larger sidebar logo (Documenter's default is max-height: 6rem) */
+#documenter .docs-sidebar .docs-logo > img {
+    max-height: 12rem;
+}

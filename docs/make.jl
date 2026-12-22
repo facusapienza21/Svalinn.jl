@@ -27,7 +27,8 @@ makedocs(
     format = Documenter.HTML(
         prettyurls = get(ENV, "CI", nothing) == "true",
         ansicolor = true,
-        collapselevel = 3
+        collapselevel = 3,
+        assets = ["assets/custom.css"]
     ),
     pages = [
         "Home" => "index.md",
