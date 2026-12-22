@@ -48,14 +48,14 @@ end
     pvalue(x::ChronsKSTest)
 
 p-value for a [`ChronsKSTest`](@ref), computed from the asymptotic Kolmogorov
-distribution at `λ = f(n_eff) * x.δ`, where `n_eff = n_x*n_y/(n_x+n_y)` and `f` depends
-on `x.correction`:
+distribution at ``\\lambda = f(n_{\\mathrm{eff}})\\, \\delta``, where
+``n_{\\mathrm{eff}} = n_x n_y / (n_x + n_y)`` and ``f`` depends on `x.correction`:
 
-- `:stephens`: `f(n_eff) = √n_eff + 0.12 + 0.11/√n_eff`, the Stephens (1970) finite-sample
-  correction (a.k.a. the *Numerical Recipes* `probks` formula) — matches the convention
-  used in the PIML-reversals Poisson analysis. More accurate than the plain asymptotic
-  at the small-to-moderate sample sizes typical here.
-- `:traditional`: `f(n_eff) = √n_eff`, the plain (uncorrected) asymptotic used by
+- `:stephens`: ``f(n) = \\sqrt{n} + 0.12 + 0.11/\\sqrt{n}``, the Stephens (1970)
+  finite-sample correction (a.k.a. the *Numerical Recipes* `probks` formula) — matches the
+  convention used in the PIML-reversals Poisson analysis. More accurate than the plain
+  asymptotic at the small-to-moderate sample sizes typical here.
+- `:traditional`: ``f(n) = \\sqrt{n}``, the plain (uncorrected) asymptotic used by
   `HypothesisTests.ApproximateTwoSampleKSTest`.
 """
 function pvalue(x::ChronsKSTest)

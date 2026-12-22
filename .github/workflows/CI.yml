@@ -42,6 +42,38 @@ jobs:
       - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+  quick-start:
+    # Runs the quick-start example (examples/quick_start) against this checkout of Svalinn.
+    # Its environment has no committed Manifest, so it resolves the latest compatible
+    # versions, as a new user would.
+    name: Quick-start example - Julia ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        version:
+          - '1.10'
+    env:
+      GKSwstype: '100'   # headless GR
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.version }}
+      - uses: julia-actions/cache@v3
+      - name: Instantiate
+        run: julia --color=yes --project=examples/quick_start -e 'using Pkg; Pkg.develop(path = "."); Pkg.instantiate()'
+      - name: Run the quick-start script
+        run: julia --color=yes --project=examples/quick_start examples/quick_start/quick_start.jl
+      - name: Upload the figures
+        uses: actions/upload-artifact@v7
+        with:
+          name: quick-start-figures
+          path: examples/quick_start/figures/*.pdf
   examples:
     # Checks that the pinned environments of the paper figures (examples/ and
     # examples/chaos_paper/) install from scratch from their committed Manifests, including

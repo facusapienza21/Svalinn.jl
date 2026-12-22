@@ -166,17 +166,25 @@ end
 """
     add_noise(ds::SynthesisDataset{T}; σ, λ, kernel, ϵ_reg) -> SynthesisDataset{T}
 
-Add spatially-correlated Gaussian noise to a `SynthesisDataset` by sampling from a
-Gaussian process with covariance matrix K[i,j] = σ² · kernel(t[i], t[j]).
+Add temporally correlated Gaussian noise to a `SynthesisDataset` by sampling from a
+Gaussian process with covariance matrix
 
-The noise is drawn via Cholesky decomposition of K and added to the existing values.
-A small regularisation term `ϵ_reg · I` is added to K for numerical stability.
+```math
+K_{ij} = \\sigma^2\\, k(t_i, t_j),
+```
 
-When `λ = 0`, the kernel is degenerate (pure white noise): K is taken as σ² · I directly,
-skipping the full covariance build and Cholesky decomposition.
+with ``k`` the `kernel`. The default kernel is exponential (Ornstein–Uhlenbeck),
+``k(t, s) = e^{-|t - s|/\\lambda}``.
+
+The noise is drawn via Cholesky decomposition of ``K`` and added to the existing values.
+A small regularisation term ``\\epsilon_{\\mathrm{reg}} I`` is added to ``K`` for numerical
+stability.
+
+When ``\\lambda = 0``, the kernel is degenerate (pure white noise): ``K`` is taken as
+``\\sigma^2 I`` directly, skipping the full covariance build and Cholesky decomposition.
 
 # Arguments
-- `σ`      : standard deviation of the noise (scales all kernel values by σ²)
+- `σ`      : standard deviation of the noise (scales all kernel values by ``\\sigma^2``)
 - `λ`      : correlation length for the default exponential (OU) kernel; set to `0` for
              uncorrelated white noise. Ignored when a custom `kernel` is provided.
 - `kernel` : a function `(ti, tj) -> Float64` defining the covariance structure.
@@ -185,14 +193,19 @@ skipping the full covariance build and Cholesky decomposition.
 
 # Examples
 ```julia
+# A signed signal on a 1 kyr grid over the last 1 Ma (times in Ma, past = negative)
+t  = collect(range(-1.0, 0.0; step=0.001))
+ds = SynthesisDataset(:example, t, SignedPaleointensity.(sin.(2π .* t ./ 0.1)))
+
 # White noise (λ = 0)
 noisy = add_noise(ds; σ=0.5, λ=0.0)
 
 # Exponential kernel with λ = 0.1 Ma
 noisy = add_noise(ds; σ=0.5, λ=0.1)
 
-# Custom squared-exponential kernel
-noisy = add_noise(ds; σ=0.5, kernel=(ti, tj) -> exp(-((ti - tj)^2) / (2 * 0.05^2)))
+# Custom squared-exponential kernel; its covariance matrix is numerically singular on a
+# fine grid, so it needs a larger regularization than the default
+noisy = add_noise(ds; σ=0.5, kernel=(ti, tj) -> exp(-((ti - tj)^2) / (2 * 0.05^2)), ϵ_reg=1e-10)
 ```
 """
 function add_noise(ds::SynthesisDataset{T};

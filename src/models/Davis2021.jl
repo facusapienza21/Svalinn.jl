@@ -28,9 +28,16 @@ relaxation_time(d::LogisticDoubleWell) = 1 / d.γ
 """
     drift_flow(d::LogisticDoubleWell, x, h) -> x(h)
 
-EXACT solution of dx/dt = v(x) over an interval of length h. For x > 0 (and, by v's odd
-symmetry, y = |x| when x < 0) this is the logistic ODE dy/dt = γy(1 - y/X̄), with closed
-form y(t) = X̄⋅y0⋅e^{γt} / (X̄ + y0(e^{γt} - 1)). The flow never crosses zero.
+Exact solution of ``dx/dt = v(x)`` over an interval of length ``h``. For ``x > 0`` (and,
+by the odd symmetry of ``v``, for ``y = |x|`` when ``x < 0``) this is the logistic ODE
+
+```math
+\\frac{dy}{dt} = \\gamma\\, y \\left(1 - \\frac{y}{\\bar{X}}\\right),
+\\qquad
+y(t) = \\frac{\\bar{X}\\, y_0\\, e^{\\gamma t}}{\\bar{X} + y_0 \\left(e^{\\gamma t} - 1\\right)}.
+```
+
+The flow never crosses zero.
 """
 function drift_flow(d::LogisticDoubleWell, x::Float64, h::Float64)
     x == 0.0 && return 0.0
@@ -53,8 +60,10 @@ sit at ±1).
 The augmented system is:
 
 ```math
-dX = \\left[-\\gamma \\frac{X}{\\bar{X}}\\left(|X| - \\bar{X}\\right) + \\bar{g}\\,\\zeta\\right] dt
-d\\zeta = -\\frac{\\zeta}{\\theta}\\, dt + \\sqrt{\\frac{2\\sigma}{\\theta}}\\, dW
+\\begin{aligned}
+dX &= \\left[-\\gamma \\frac{X}{\\bar{X}}\\left(|X| - \\bar{X}\\right) + \\bar{g}\\,\\zeta\\right] dt, \\\\
+d\\zeta &= -\\frac{\\zeta}{\\theta}\\, dt + \\sqrt{\\frac{2\\sigma}{\\theta}}\\, dW,
+\\end{aligned}
 ```
 
 where ``X`` has stable equilibria at ``\\pm\\bar{X}``, ``\\zeta`` is an OU process
@@ -74,7 +83,7 @@ role of the limiting product ``\\theta\\sigma`` (see the `σ` argument below).
 
 The model is `simulate_colored_sde` with drift `LogisticDoubleWell(γ, X̄)`; see there for
 the integrator (Strang splitting with the exact logistic drift flow and the exact OU
-update of Gillespie, 1996).
+update of [Gillespie_1996](@citet)).
 
 # Arguments
 - `γ`      : relaxation rate in Myr⁻¹ (default `100.0`)
