@@ -9,7 +9,7 @@
 #   julia -t 10 --project=examples/filtering examples/filtering/diagnostics.jl
 #
 # On a fresh clone, instantiate the environment once first:
-#   julia --project=examples/filtering -e 'using Pkg; Pkg.instantiate()'
+#   julia --project=examples/filtering -e 'using Pkg; Pkg.develop(path = "."); Pkg.instantiate()'
 #
 # Output: examples/filtering/figures/figure_filter_diagnostics.pdf
 # ======================================================================================

@@ -38,14 +38,18 @@ makedocs(
     pages = [
         "Home" => "index.md",
         "Tutorials" => [
-            "Quick start" => "tutorials/quick_start.md"
+            "Quick start" => "tutorials/quick_start.md",
+            "Particle filter on synthetic data" => "tutorials/particle_filter.md"
         ],
         "How to use Svalinn" => [
             "Data" => "data.md",
             "Models" => "models.md",
+            "Noise models" => "noise.md",
             "SDE solver" => "solver.md",
             "Reversals and chrons" => "reversals.md",
             "Statistics" => "statistics.md",
+            "Observation models" => "observation_models.md",
+            "Particle filter" => "particle_filter.md",
             "API" => "api.md"
         ],
         "References" => "references.md"

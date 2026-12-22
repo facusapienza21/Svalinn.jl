@@ -15,7 +15,7 @@
 #   julia -t 10 --project=examples/filtering examples/filtering/likelihood_grid.jl
 #
 # On a fresh clone, instantiate the environment once first:
-#   julia --project=examples/filtering -e 'using Pkg; Pkg.instantiate()'
+#   julia --project=examples/filtering -e 'using Pkg; Pkg.develop(path = "."); Pkg.instantiate()'
 #
 # Run time with 10 threads: about 5 minutes (30 × 30 grid).
 # Outputs: examples/filtering/figures/figure_likelihood_gamma_xbar.pdf
