@@ -42,22 +42,26 @@ function _linear_ou_substep(γ, n::OUNoise, h)
     return F, B * B'
 end
 
-"Exact log p(y_{1:T}) of the discretized chain, for X₀ = x0 and ζ₀ ~ N(0, σ²)."
-function _kalman_loglik(γ, n::OUNoise, c, σ_obs, y, t, dt, x0)
+"""
+Exact log p(y_{1:T}) of the discretized chain, for X₀ = x0 and ζ₀ ~ N(0, σ²) propagated
+for a time `burnin` before t₁ (a point-mass start stays Gaussian through the burn-in).
+"""
+function _kalman_loglik(γ, n::OUNoise, c, σ_obs, y, t, dt, x0, burnin)
     μ = [x0, 0.0]
     P = [0.0 0.0; 0.0 n.σ²]
     H = [1 / c 0.0]
+    function predict(Δ)
+        m = ceil(Int, Δ / dt)
+        F, Q = _linear_ou_substep(γ, n, Δ / m)
+        for _ in 1:m
+            μ = F * μ
+            P = F * P * F' + Q
+        end
+    end
+    burnin > 0 && predict(burnin)
     ll = 0.0
     for k in eachindex(y)
-        if k > 1
-            Δ = t[k] - t[k - 1]
-            m = ceil(Int, Δ / dt)
-            F, Q = _linear_ou_substep(γ, n, Δ / m)
-            for _ in 1:m
-                μ = F * μ
-                P = F * P * F' + Q
-            end
-        end
+        k > 1 && predict(t[k] - t[k - 1])
         S  = (H * P * H')[1] + σ_obs^2
         v  = y[k] - (H * μ)[1]
         ll += -0.5 * (log(2π * S) + v^2 / S)
@@ -136,14 +140,24 @@ function test_filtering()
         @test_throws ArgumentError particle_filter(model, y[1:end-1], t)
         @test_throws ArgumentError particle_filter(model, y, reverse(t))
         @test_throws ArgumentError particle_filter(model, y, t; resample = :foo)
+        @test_throws ArgumentError particle_filter(model, y, t; burnin = -1.0)
+
+        # default burn-in is 10% of the record; burnin = 0 starts at X0 itself
+        a0 = particle_filter(model, y, t; N = 200, rng = Xoshiro(5), X0 = x0, dt = dt, burnin = 0.0)
+        ad = particle_filter(model, y, t; N = 200, rng = Xoshiro(5), X0 = x0, dt = dt,
+                             burnin = 0.1 * (t[end] - t[1]))
+        @test ad.log_Z == a.log_Z
+        @test a0.log_Z != a.log_Z
     end
 
     @testset "Particle filter log-likelihood matches the exact Kalman value" begin
-        ll_exact = _kalman_loglik(γ, noise, c, σ_obs, y, t, dt, x0)
         R = 20
-        for (label, kw) in (("always resample", (;)),
-                            ("adaptive, ESS < N/2", (ess_threshold = 1000,)),
-                            ("multinomial", (resample = :multinomial,)))
+        b_default = 0.1 * (t[end] - t[1])
+        for (label, burnin, kw) in (("always resample, default burn-in", b_default, (;)),
+                                    ("always resample, no burn-in", 0.0, (burnin = 0.0,)),
+                                    ("adaptive, ESS < N/2", b_default, (ess_threshold = 1000,)),
+                                    ("multinomial", b_default, (resample = :multinomial,)))
+            ll_exact = _kalman_loglik(γ, noise, c, σ_obs, y, t, dt, x0, burnin)
             lZ = [particle_filter(model, y, t; N = 2000, rng = Xoshiro(100 + r), X0 = x0,
                                   dt = dt, kw...).log_Z for r in 1:R]
             m̂, v̂ = sum(lZ) / R, sum(abs2, lZ .- sum(lZ) / R) / (R - 1)

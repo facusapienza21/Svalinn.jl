@@ -53,8 +53,27 @@ end
 _initial_particles(X0::Function, d, N, rng) = [Float64(X0(rng)) for _ in 1:N]
 
 """
-    particle_filter(model::StateSpaceModel{1}, y, t; N, rng, dt, resample, ess_threshold,
-                    X0, store_particles) -> ParticleFilterResult
+    _propagate!(X, ζ, d, n, Δ, dt, rng)
+
+Advance every particle `(X[i], ζ[i])` over a time `Δ` with `sde_step`, in equal sub-steps
+no longer than `dt` (particle by particle, all its sub-steps in turn).
+"""
+function _propagate!(X, ζ, d, n, Δ, dt, rng)
+    m = ceil(Int, Δ / dt)
+    h = Δ / m
+    for i in eachindex(X)
+        Xi, ζi = X[i], ζ[i]
+        for _ in 1:m
+            Xi, ζi = sde_step(d, n, Xi, ζi, h, rng)
+        end
+        X[i], ζ[i] = Xi, ζi
+    end
+    return X, ζ
+end
+
+"""
+    particle_filter(model::StateSpaceModel{1}, y, t; N, rng, dt, burnin, resample,
+                    ess_threshold, X0, store_particles) -> ParticleFilterResult
 
 Bootstrap particle filter for a scalar `model`, observed as `y[k]` at times `t[k]`.
 Returns, among other diagnostics, the estimate ``\\hat Z`` of the marginal likelihood
@@ -67,8 +86,10 @@ which is unbiased for ``p(y_{1:T})`` (its logarithm, `log_Z`, is biased low by a
 half its variance).
 
 # Algorithm
-1. At `t[1]`, draw `N` particles: `X` from `X0`, the noise state from
-   `initial_noise_state`. Weight them with `y[1]`.
+1. Draw `N` particles: `X` from `X0`, the noise state from `initial_noise_state`. Then
+   propagate them for a time `burnin` (as in step 2), so that the prior at `t[1]` is
+   close to the stationary law of the model and does not depend on the arbitrary `X0`.
+   Weight them with `y[1]`.
 2. For `k ≥ 2`, propagate each particle from `t[k-1]` to `t[k]` with `sde_step` (the
    step of `simulate_colored_sde`), over equal sub-steps no longer than `dt`. Weight with
    ``g(y_k \\mid X^i)``.
@@ -82,6 +103,10 @@ half its variance).
 - `N`       : number of particles (default `1000`)
 - `rng`     : random number generator for every draw (default `Random.default_rng()`)
 - `dt`      : maximum integration sub-step (default `0.01 ⋅ relaxation_time(drift)`)
+- `burnin`  : time the particles are propagated before `t[1]` (same units as `t`);
+              default 10% of the length of the record, `0.1 (t[end] - t[1])`. In a
+              parameter scan the prior is a systematic term of `log_Z`, so a point-mass
+              start (`burnin = 0`) biases the comparison between parameters.
 - `resample`: `:systematic` (default) or `:multinomial`
 - `ess_threshold` : resample when ESS < `ess_threshold`; default `Inf` (resample at every
                     step, the standard bootstrap filter); `N/2` is a common adaptive choice
@@ -95,6 +120,7 @@ function particle_filter(model::StateSpaceModel{1},
     N              :: Int                   = 1000,
     rng            :: AbstractRNG           = Random.default_rng(),
     dt             :: Union{Nothing, Real}  = nothing,
+    burnin         :: Union{Nothing, Real}  = nothing,
     resample       :: Symbol                = :systematic,
     ess_threshold  :: Real                  = Inf,
     X0                                      = nothing,
@@ -112,10 +138,13 @@ function particle_filter(model::StateSpaceModel{1},
     d, n, obs = model.drift, model.noise, model.obs
     dt = isnothing(dt) ? 0.01 * relaxation_time(d) : Float64(dt)
     dt > 0 || throw(ArgumentError("dt must be strictly positive"))
+    burnin = isnothing(burnin) ? 0.1 * (t[end] - t[1]) : Float64(burnin)
+    burnin >= 0 || throw(ArgumentError("burnin must be ≥ 0"))
 
-    # ---- initialise particles at t[1] --------------------------------------------------
+    # ---- initialise particles, then burn in up to t[1] ---------------------------------
     X    = _initial_particles(X0, d, N, rng)
     ζ    = [initial_noise_state(n, rng) for _ in 1:N]
+    burnin > 0 && _propagate!(X, ζ, d, n, burnin, dt, rng)
     logW = fill(-log(N), N)                  # normalized log-weights carried between steps
     ℓ    = Vector{Float64}(undef, N)         # log g(y_k | X^i)
 
@@ -131,18 +160,7 @@ function particle_filter(model::StateSpaceModel{1},
 
     for k in 1:T
         # ---- propagate with the solver's step, sub-steps ≤ dt -------------------------
-        if k > 1
-            Δ = t[k] - t[k - 1]
-            m = ceil(Int, Δ / dt)
-            h = Δ / m
-            for i in 1:N
-                Xi, ζi = X[i], ζ[i]
-                for _ in 1:m
-                    Xi, ζi = sde_step(d, n, Xi, ζi, h, rng)
-                end
-                X[i], ζ[i] = Xi, ζi
-            end
-        end
+        k > 1 && _propagate!(X, ζ, d, n, t[k] - t[k - 1], dt, rng)
 
         # ---- weights and likelihood increment -----------------------------------------
         # log p(y_k | y_{1:k-1}) ≈ log Σ_i W̄_i exp(ℓ_i), computed with the log-sum-exp
