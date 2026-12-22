@@ -1,16 +1,20 @@
 """
     simulate_G12(; μ, ν, Γ, tspan, saveat, u0) -> SynthesisDataset{SignedPaleointensity}
 
-Simulate the Gissinger (2012) three-component geodynamo model:
+Simulate the three-component geodynamo model of [Gissinger_2012](@citet):
 
-    dQ/dt =  μ·Q − V·D
-    dD/dt = −ν·D + V·Q
-    dV/dt =  Γ − V + Q·D
+```math
+\\begin{aligned}
+\\frac{dQ}{dt} &= \\mu Q - V D, \\\\
+\\frac{dD}{dt} &= -\\nu D + V Q, \\\\
+\\frac{dV}{dt} &= \\Gamma - V + Q D,
+\\end{aligned}
+```
 
-where Q and D are the quadrupole and dipole magnetic field components and V is
+where ``Q`` and ``D`` are the quadrupole and dipole magnetic field components and ``V`` is
 the velocity. One model time unit corresponds to 4 kyr.
 
-D is rescaled by `1/√2` for comparison with Sint-2000. Returns a
+``D`` is rescaled by ``1/\\sqrt{2}`` for comparison with Sint-2000. Returns a
 `SynthesisDataset{SignedPaleointensity}` named `:G12`.
 
 If `u0` is not provided, the simulation starts near the positive-polarity fixed point
@@ -27,7 +31,7 @@ with a small perturbation.
                    store their times (Ma) in the returned dataset's `reversals` field
 - `criterion`    : reversal criterion, see `reversal_callback` (default `:zero_crossing`)
 - `h0`           : threshold for `criterion = :Gammaitoni1998`, in the same units as
-                   the returned `D/√2` values
+                   the returned ``D/\\sqrt{2}`` values
 """
 function simulate_G12(;
     μ::Float64 = 0.119,

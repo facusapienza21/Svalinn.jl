@@ -26,8 +26,8 @@ end
 
 Plot the empirical CDF of `H_statistic(pd)` against the Uniform(0,1) CDF (the identity
 line), as in Carbone et al. (2005). The empirical CDF is drawn as an explicit
-right-continuous step function — it jumps by `1/n` exactly at each sorted `H_i` and is
-constant in between — rather than a smoothed/interpolated curve, since `H` is a finite
+right-continuous step function — it jumps by ``1/n`` exactly at each sorted ``H_i`` and
+is constant in between — rather than a smoothed/interpolated curve, since ``H`` is a finite
 discrete sample. Under the Poisson-process null hypothesis the two curves should
 closely track each other; see `poisson_ks_test` for the corresponding significance
 test.

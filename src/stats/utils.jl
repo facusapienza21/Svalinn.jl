@@ -8,18 +8,25 @@ Every chron start/stop in `pd` is itself a reversal (reverse→normal / normal�
 respectively), so `t = sort(vcat(pd.start, pd.stop))` recovers the complete,
 alternation-ordered sequence of crossings.
 
-For each interior index `i` of `t` (with `i-2` and `i+2` both valid, i.e.
-`3 ≤ i ≤ n-2`):
+For each interior index ``i`` of ``t`` (with ``i-2`` and ``i+2`` both valid, i.e.
+``3 \\le i \\le n-2``):
 
-    δt_i = min(t[i+1] - t[i], t[i] - t[i-1])
-    δτ_i = t[i+2] - t[i+1]   if δt_i == t[i+1] - t[i]
-         = t[i-1] - t[i-2]   otherwise
-    H_i  = 2δt_i / (2δt_i + δτ_i)
+```math
+\\begin{aligned}
+\\delta t_i &= \\min\\left(t_{i+1} - t_i,\\ t_i - t_{i-1}\\right), \\\\
+\\delta\\tau_i &=
+\\begin{cases}
+t_{i+2} - t_{i+1} & \\text{if } \\delta t_i = t_{i+1} - t_i, \\\\
+t_{i-1} - t_{i-2} & \\text{otherwise},
+\\end{cases} \\\\
+H_i &= \\frac{2\\,\\delta t_i}{2\\,\\delta t_i + \\delta\\tau_i}.
+\\end{aligned}
+```
 
-`δt_i` is the shorter of the two chrons adjacent to `t[i]`; `δτ_i` is the chron on the
-far side of that shorter one. Under the null hypothesis that the lags between
-crossings are i.i.d. Exponential (a Poisson point process), `H_i` is
-Uniform(0,1)-distributed and independent of the other `H_j`.
+``\\delta t_i`` is the shorter of the two chrons adjacent to ``t_i``; ``\\delta\\tau_i`` is
+the chron on the far side of that shorter one. Under the null hypothesis that the lags
+between crossings are i.i.d. Exponential (a Poisson point process), ``H_i`` is
+``\\mathrm{Uniform}(0,1)``-distributed and independent of the other ``H_j``.
 """
 function H_statistic(pd::PolarityDataset)
     t = sort(vcat(pd.start, pd.stop))

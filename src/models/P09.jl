@@ -1,13 +1,17 @@
 """
     simulate_P09(; a1, a0, sigma, x_offset, R, tspan, saveat, u0) -> SynthesisDataset{SignedPaleointensity}
 
-Simulate the Petrelis et al. (2009) stochastic phase model:
+Simulate the stochastic phase model of [Petrelis_Fauve_Dormy_Valet_2009](@citet):
 
-    du = (a0 + a1·sin(2u)) dt + σ dW
+```math
+du = \\left(a_0 + a_1 \\sin(2u)\\right) dt + \\sigma\\, dW,
+```
 
-The observed dipole is reconstructed as:
+with ``\\sigma`` the argument `sigma`. The observed dipole is reconstructed as
 
-    D(t) = R · cos(u(t) + x_offset)
+```math
+D(t) = R \\cos\\left(u(t) + x_{\\mathrm{offset}}\\right).
+```
 
 One time unit is 1 Myr. Returns a `SynthesisDataset{SignedPaleointensity}` named `:P09`.
 
