@@ -26,7 +26,7 @@ The documentation, which you can navigate through the left-hand-side panel, is s
 
   - *Tutorials*: worked examples, each with its script in `examples/`.
       + *Quick start*: read the paleomagnetic data and simulate the models of the package.
-      + *Particle filter on synthetic data*: likelihood of two DB21 parameters on a synthetic record.
+      + *Inference on synthetic data*: likelihood of two DB21 parameters on a synthetic record, estimated with a particle filter.
   - *How to use Svalinn*: one page per part of the package, with the docstrings of its types and functions, internal ones included.
       + *Data*: paleointensity types, dataset containers, and readers for polarity timescales, syntheses and relative paleointensity records.
       + *Models*: the drift interface and the geodynamo models behind `simulate(; model = ...)`.

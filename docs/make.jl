@@ -25,10 +25,14 @@ using Svalinn
 examples_dir  = joinpath(svalinn_path, "examples")
 tutorials_dir = joinpath(@__DIR__, "src", "tutorials")
 
-# Smaller likelihood grid in the documentation than in the script, for a short build
-function docs_grid(s)
-    for (a, b) in ("n_grid  = 30 " => "n_grid  = 15 ", "N_grid  = 2000 " => "N_grid  = 500  ")
-        occursin(a, s) || error("docs_grid: `$a` not found in the filtering tutorial")
+# Smaller runs in the documentation than in the script, for a build of a few seconds:
+# fewer particles for the Monte Carlo spread, and a smaller grid with fewer particles
+const DOCS_DOWNSCALE = ("for N in (250, 500, 1000, 2000)" => "for N in (100, 200, 500)",
+                        "n_grid  = 30 " => "n_grid  = 10 ",
+                        "N_grid  = 2000 " => "N_grid  = 200  ")
+function docs_downscale(s)
+    for (a, b) in DOCS_DOWNSCALE
+        occursin(a, s) || error("docs_downscale: `$a` not found in the filtering tutorial")
         s = replace(s, a => b)
     end
     return s
@@ -37,7 +41,7 @@ end
 Literate.markdown(joinpath(examples_dir, "quick_start", "quick_start.jl"), tutorials_dir;
                   documenter = true, credit = false)
 Literate.markdown(joinpath(examples_dir, "filtering", "particle_filter.jl"), tutorials_dir;
-                  documenter = true, credit = false, preprocess = docs_grid)
+                  documenter = true, credit = false, preprocess = docs_downscale)
 
 DocMeta.setdocmeta!(Svalinn, :DocTestSetup, :(using Svalinn); recursive = true)
 
@@ -60,7 +64,7 @@ makedocs(
         "Home" => "index.md",
         "Tutorials" => [
             "Quick start" => "tutorials/quick_start.md",
-            "Particle filter on synthetic data" => "tutorials/particle_filter.md"
+            "Inference on synthetic data" => "tutorials/particle_filter.md"
         ],
         "How to use Svalinn" => [
             "Data" => "data.md",

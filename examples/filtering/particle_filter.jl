@@ -1,7 +1,18 @@
-# # Particle filter on synthetic data
+# # Inference on synthetic data
 #
-# This tutorial checks the particle filter on a synthetic DB21 record [Davis_Buffett_2021](@cite).
-# It simulates a record at known parameters, runs the filter at the truth, and computes the likelihood surface of two free parameters, the rate ``\gamma`` and the position ``\bar{X}`` of the wells.
+# This tutorial infers parameters of the DB21 model [Davis_Buffett_2021](@cite) from a record of the dipole.
+# The record is synthetic, so the true parameters are known.
+#
+# Inference needs a statistical model of the record, with two parts:
+# - the dynamics of the hidden dipole, an SDE;
+# - the observation model, which says how the record measures the dipole: its calibration and its errors.
+#
+# The observation model is as much part of the likelihood as the dynamics.
+# A misspecified observation model (a wrong calibration or error law) biases the inferred parameters, just as a misspecified drift does.
+#
+# The likelihood of the record has no closed form.
+# We estimate it with a bootstrap particle filter (see [Particle filter](../particle_filter.md)).
+# We simulate a record at known parameters, run the filter at the truth, and compute the likelihood surface of two free parameters, the rate ``\gamma`` and the position ``\bar{X}`` of the wells.
 # The maximum of the likelihood should be close to the true parameters.
 #md # It is generated from the script [`examples/filtering/particle_filter.jl`](https://github.com/facusapienza21/Svalinn.jl/blob/main/examples/filtering/particle_filter.jl), which runs the same code.
 #
@@ -15,9 +26,15 @@
 # julia -t 10 --project=examples/filtering examples/filtering/particle_filter.jl
 # ```
 #
-# `-t 10` runs 10 threads: one seed or one grid point per thread.
-# With 10 threads, the script runs in about 5 minutes, most of it for the likelihood grid.
-# It saves two figures as PDF in `examples/filtering/figures/` and the grid values in `examples/filtering/data/loglik_grid.txt`.
+# The argument `-t 10` runs 10 threads: one seed or one grid point per thread.
+# With 10 threads, the script runs in a few minutes, most of it for the likelihood grid.
+# It saves three figures as PDF in `examples/filtering/figures/` and the grid values in `examples/filtering/data/loglik_grid.txt`.
+#md #
+#md # !!! note "Smaller runs on this page"
+#md #     To keep the build of the documentation short, this page runs smaller versions of the two most expensive steps.
+#md #     The Monte Carlo spread uses ``N \in \{100, 200, 500\}`` particles, instead of ``N`` up to 2000 in the script.
+#md #     The likelihood surface uses a ``10 \times 10`` grid with ``N = 200`` particles, instead of ``30 \times 30`` with ``N = 2000``.
+#md #     The numbers and figures below are therefore noisier than those of the script.
 #
 # ## Model
 #
@@ -34,8 +51,7 @@
 # y_k = X_{t_k} / c + \varepsilon_k, \qquad \varepsilon_k \sim \mathcal{N}(0, \sigma_{\mathrm{obs}}^2).
 # ```
 #
-# The calibration ``c`` is fixed and known, so ``\bar{X}`` is identifiable (see [Observation models](../observation_models.md)).
-# Times are in Myr.
+# The calibration ``c`` is fixed and known.
 # The true parameters are the DB21 defaults.
 
 ENV["GKSwstype"] = "100"                     # headless plotting: no window opens #src
@@ -55,11 +71,34 @@ const c_obs   = 5.23e22                      # calibration of the record (A m²)
 const σ_obs   = 0.05                         # observation error, in units of X / c
 nothing #hide
 
-# The noise and the observation model are fixed.
-# The drift depends on the two free parameters, so the model is a function of ``(\gamma, \bar{X})``:
+# ## Statistical Model
+#
+# The forward model consist of three different pieces:
+#
+# 1. **Drift**: the deterministic term of the SDE, a subtype of `AbstractDrift` (here `LogisticDoubleWell`).
+# 2. **Noise**: the aleatoric perturbation of the SDE, a subtype of `AbstractNoise` (here `OUNoise`, colored noise).
+# 3. **Observation model**: how the record measures the state, a subtype of `AbstractObservationModel` (here `AdditiveObservation`).
+#
+# All these are combined in a `StateSpaceModel` (see [`StateSpaceModel`](@ref)).
+# There are different ways to contruct the drift. For example, we can use the same logistic
+# double well potential used in the DB21 model with the true parameters:
+
+drift_true = LogisticDoubleWell(γ_true, X̄_true)
+
+# Next, the noise/aleatoric term in the SDE can be constructed in many ways, here using the
+# OU model
 
 const noise = OUNoise(g_true, σ²_true, θ_true)
+
+# Finally, the observational model links the state of the SDE with the observables. In our
+# case, we chose a simple additive noise model with fix parameters. 
+
 const obs   = AdditiveObservation{1}(Base.Fix2(/, c_obs), Normal(0.0, σ_obs))
+
+# For this tutorial, the only free parameters are the parameters of the drift. We construct an
+# instance of `StateSpaceModel` that encapsulates the three modelling components and makes
+# explicit what is fixed and what is a variable:
+# Since the drift depends on the two free parameters, so the model is a function of ``(\gamma, \bar{X})``:
 
 build_model(γ, X̄) = StateSpaceModel(LogisticDoubleWell(γ, X̄), noise, obs)
 nothing #hide
@@ -85,6 +124,30 @@ end
 data = synthetic_data()
 T    = length(data.t)
 println("T = $T observations, $(length(data.reversals)) reversals. Threads: $(Threads.nthreads())")
+
+# The synthetic record ``y_k`` and the hidden state ``X_t / c`` that it observes, with the reversals of the state.
+# The right panel zooms on ``\pm 20`` kyr around the first reversal, where the observation errors are visible.
+
+t_rev = isempty(data.reversals) ? data.t[end ÷ 2] : first(data.reversals)   # center of the zoom
+zoom  = abs.(data.t .- t_rev) .<= 0.02                                         # ±20 kyr
+p_rec = plot(data.t, data.y; seriestype = :scatter, ms = 1, msw = 0, color = "#95a5a6",
+             label = L"y_k", xlabel = L"t\ \mathrm{(Myr)}", ylabel = L"X / c",
+             title = L"\mathrm{Synthetic\ record}\ (T = %$T)", ylims = (-2.0, 2.6),
+             legend = :topright)
+plot!(p_rec, data.t, data.X ./ c_obs; color = "#2c3e50", lw = 0.6, label = L"X_t / c\ \mathrm{(truth)}")
+vline!(p_rec, data.reversals; color = "#d35400", ls = :dash, lw = 0.6, label = L"\mathrm{reversals}")
+p_zoom = plot(data.t[zoom], data.y[zoom]; seriestype = :scatter, ms = 2.5, msw = 0,
+              color = "#95a5a6", label = false, xlabel = L"t\ \mathrm{(Myr)}",
+              title = L"\pm 20\ \mathrm{kyr\ around\ the\ first\ reversal}")
+plot!(p_zoom, data.t[zoom], data.X[zoom] ./ c_obs; color = "#2c3e50", lw = 1, label = false)
+vline!(p_zoom, filter(tr -> abs(tr - t_rev) <= 0.02, data.reversals); color = "#d35400",
+       ls = :dash, lw = 0.8, label = false)
+fig_record = plot(p_rec, p_zoom; layout = @layout([a{0.65w} b]), size = (1100, 330),
+                  legendfontsize = 7, guidefontsize = 9, tickfontsize = 7,
+                  titlefontsize = 10, left_margin = 4Plots.mm, bottom_margin = 5Plots.mm)
+mkpath(joinpath(@__DIR__, "figures"))                                                  #src
+savefig(fig_record, joinpath(@__DIR__, "figures", "figure_synthetic_record.pdf"))      #src
+fig_record
 
 # ## Filter at the truth
 #
@@ -167,10 +230,6 @@ end
 #
 # - Every grid point uses the same seed (common random numbers), so the differences of ``\log \hat{Z}`` between grid points have less Monte Carlo noise than the values.
 # - The sub-step `dt` is fixed: the default depends on ``\gamma``, and a different number of sub-steps would change the random stream.
-#md #
-#md # !!! note "Grid of the documentation"
-#md #     To keep the build of the documentation short, this page runs a ``15 \times 15`` grid with ``N = 500`` particles.
-#md #     The script runs a ``30 \times 30`` grid with ``N = 2000``.
 
 n_grid  = 30                                 # grid points per parameter
 N_grid  = 2000                               # number of particles
