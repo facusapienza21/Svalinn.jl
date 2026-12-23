@@ -47,14 +47,14 @@ end
 _vals(ds) = [Float64(v.value) for v in ds.value]
 
 # Test drifts for the generic interface: no closed-form flow, so the RK4 default is used
-struct _LogisticNoFlow <: Svalinn.AbstractDrift
+struct _LogisticNoFlow <: Svalinn.AbstractDrift{1}
     γ :: Float64
     X̄ :: Float64
 end
 Svalinn.drift(d::_LogisticNoFlow, x) = -d.γ * (x / d.X̄) * (abs(x) - d.X̄)
 Svalinn.equilibrium(d::_LogisticNoFlow) = d.X̄
 
-struct _CubicWell <: Svalinn.AbstractDrift end
+struct _CubicWell <: Svalinn.AbstractDrift{1} end
 Svalinn.drift(::_CubicWell, x) = x - x^3
 Svalinn.equilibrium(::_CubicWell) = 1.0
 
@@ -177,7 +177,7 @@ function test_Davis2021()
     end
 
     # ===================================================================================
-    # Generic drift interface (src/sde/utils_drift.jl)
+    # Generic drift interface (src/dynamics/drift.jl)
     # ===================================================================================
     @testset "Generic drift: RK4 fallback and default relaxation time" begin
         γ, X̄ = 1.3, 2.0

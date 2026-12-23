@@ -2,6 +2,9 @@
 
 `quick_start.jl` shows the basic use of Svalinn: it reads the paleomagnetic data and simulates the four models of the package over the last 2 Ma.
 
+The script is also the tutorial "Quick start" of the documentation: `docs/make.jl` turns it into a page with [Literate.jl](https://github.com/fredrikekre/Literate.jl) and runs its code.
+Text lines start with `# `; lines that end with `#src` (saving the figures) run only in the script.
+
 It saves two figures in `figures/`:
 
 | Figure | Content |

@@ -8,6 +8,17 @@ using LinearAlgebra
     read_synthesis(filepath::String; name::Symbol) -> SynthesisDataset
 
 Read a `.mat` file containing a signed dipole moment time series and return a `SynthesisDataset`.
+
+# Examples
+Read the PADM2M and Sint-2000 syntheses (0–2 Ma at 1 kyr) shipped in `examples/datasets/`
+(see the README there for their sources):
+```julia
+datasets = joinpath(pkgdir(Svalinn), "examples", "datasets")
+padm2m   = read_synthesis(joinpath(datasets, "PADM2Mstar.mat"); name = :PADM2M)
+sint2000 = read_synthesis(joinpath(datasets, "Sint2000.mat"); name = :Sint2000)
+padm2m.time                          # times in Ma (past < 0)
+[x.value for x in padm2m.value]      # signed dipole moment as a plain vector
+```
 """
 function read_synthesis(filepath::String; name::Symbol)
     raw = matread(filepath)
@@ -59,7 +70,7 @@ function to_signed(
 end
 
 """
-    read_rpi(filepath::String; name::Symbol, min_age::Float64=-Inf) -> RawDataCollection{AbsolutePaleointensity}
+    read_rpi(filepath::String; name::Symbol, min_age::Float64=Inf) -> RawDataCollection{AbsolutePaleointensity}
 
 Read a CSV file in Ziegler2011 format and return a `RawDataCollection{AbsolutePaleointensity}`.
 Each unique `sample_name` becomes a `RawData{AbsolutePaleointensity}`, with times stored as
@@ -70,6 +81,18 @@ negative values (past convention) and rows sorted by age.
 
 Samples containing any negative RPI values are skipped with a warning.
 The collection is identified by `name`.
+
+# Examples
+Read the relative paleointensity records compiled by Ziegler et al. (2011), shipped in
+`examples/datasets/` (see the README there for their sources), over the last 2 Ma, and
+pick one core by name:
+```julia
+datasets = joinpath(pkgdir(Svalinn), "examples", "datasets")
+rpi  = read_rpi(joinpath(datasets, "Ziegler2011_RPI.csv"); name = :Ziegler2011, min_age = 2.0)
+[r.name for r in rpi.datasets]                                   # names of the cores
+core = only(filter(r -> r.name == Symbol("ODP 984"), rpi.datasets))
+core.time, [x.value for x in core.value]                         # its own time axis (Ma)
+```
 """
 function read_rpi(filepath::String; name::Symbol, min_age::Float64=Inf)
     @assert min_age > 0.0 "min_age must be positive (e.g. 2.0 to keep the last 2 Ma)."
@@ -241,6 +264,17 @@ end
 Read a tab-separated `.txt` file in GPTS format and return a `PolarityDataset`.
 `min_age` (Ma), if given, keeps only chrons starting at or before that age (e.g.
 `min_age=2.0` keeps the last 2 Ma of the record).
+
+# Examples
+Read the polarity timescales CK95 (Cande and Kent, 1995) and GPTS 2012 (Ogg, 2012),
+shipped in `examples/datasets/` (see the README there for their sources). The files list
+the normal chrons:
+```julia
+datasets = joinpath(pkgdir(Svalinn), "examples", "datasets")
+ck95   = read_polarity(joinpath(datasets, "GPTS_CK95.txt"); name = :GPTS_CK95, min_age = 2.0)
+gpts12 = read_polarity(joinpath(datasets, "GPTS_2012.txt"); name = :GPTS_2012)
+ck95.start, ck95.stop                # start and stop ages of the normal chrons (Ma, positive)
+```
 """
 function read_polarity(filepath::String; name::Symbol, polarity::Symbol=:normal, min_age::Float64=Inf)
     @assert polarity ∈ (:normal, :reverse) "polarity must be :normal or :reverse"

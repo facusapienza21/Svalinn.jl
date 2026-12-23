@@ -1,11 +1,11 @@
 # ======================================================================================
-# Solver: scalar SDE with additive colored (OU) or white noise,
+# Solver: scalar SDE with additive colored (OU) or white noise (see dynamics/noise.jl),
 #
-#     dX = v(X) dt + ḡ ζ dt,     dζ = -ζ/θ dt + √(2σ/θ) dW        (θ > 0)
-#     dX = v(X) dt + ḡ √(2σ) dW                                   (θ = 0, σ = θσ product)
+#     dX = v(X) dt + g η dt,      η: OU process with level σ and correlation time θ
+#     dX = v(X) dt + g √(2D) ∘ dW                                  (white noise)
 #
-# integrated by Strang splitting: drift half-step (`drift_flow`), exact noise kick
-# (`_exact_ou_step` / `_white_noise_step`), drift half-step.
+# integrated by Strang splitting (`sde_step`): drift half-step (`drift_flow`), exact noise
+# kick (`noise_step`), drift half-step.
 # ======================================================================================
 
 """
@@ -61,38 +61,32 @@ function _reversal_step!(reversals::Vector{Float64}, state::Symbol,
 end
 
 """
-    simulate_colored_sde(d::AbstractDrift; ḡ, θ, σ, tspan, saveat, dt, X0, z0, seed,
-                         detect_reversals, criterion, h0, name)
+    simulate_colored_sde(d::AbstractDrift{1}, n::AbstractNoise{1}; tspan, saveat, dt, X0,
+                         z0, rng, seed, detect_reversals, criterion, h0, name)
         -> SynthesisDataset{SignedPaleointensity}
 
-Simulate the scalar SDE with drift `d` and additive colored (Ornstein–Uhlenbeck) noise
+Simulate the scalar SDE with drift `d` and additive noise `n`,
 
 ```math
-dX = v(X)\\, dt + \\bar{g}\\, \\zeta\\, dt, \\qquad
-d\\zeta = -\\frac{\\zeta}{\\theta}\\, dt + \\sqrt{\\frac{2\\sigma}{\\theta}}\\, dW,
+dX_t = v(X_t)\\, dt + g\\, η_t\\, dt \\quad (`OUNoise`), \\qquad
+dX_t = v(X_t)\\, dt + g \\sqrt{2D} \\circ dW_t \\quad (`WhiteNoise`),
 ```
 
-where ``\\zeta`` has stationary variance ``\\sigma`` and correlation time ``\\theta``.
-For `θ = 0` the white-noise limit is used instead,
-``dX = v(X)\\, dt + \\bar{g}\\sqrt{2\\sigma}\\, dW``, with `σ` interpreted as the limiting
-product ``\\theta\\sigma``. Returns `observable(d, X)` (by default ``X/x^*``, with
-``x^*`` = `equilibrium(d)`) at the `saveat` times, in a `SynthesisDataset` named `name`.
-Reversals are detected on the same observable.
-
-The noise is additive (constant ``\\bar{g}``), so the Itô and Stratonovich
-interpretations coincide.
+where ``η_t`` is a stationary Ornstein–Uhlenbeck process (see `OUNoise` and `WhiteNoise`
+for the parameters and the interpretation). Returns `observable(d, X)` (by default
+``X/x^*``, with ``x^*`` = `equilibrium(d)`) at the `saveat` times, in a `SynthesisDataset`
+named `name`. Reversals are detected on the same observable.
 
 # Arguments
-- `ḡ`      : coupling of the noise to `X`
-- `θ`      : OU correlation time (`θ = 0` selects the white-noise limit)
-- `σ`      : stationary variance of the OU process (`θσ` product when `θ = 0`)
 - `tspan`  : time span, negative = past (default `(-2.0, 0.0)`)
 - `saveat` : output step (default `0.001`), or a sorted vector of times within `tspan`
 - `dt`     : maximum integration step (default `0.01 ⋅ relaxation_time(d)`). Each interval
              between consecutive `saveat` times is split into equal steps no longer than `dt`.
 - `X0`     : initial `X` (default `equilibrium(d)`)
-- `z0`     : initial `ζ` (default: a draw from ``\\mathcal{N}(0,\\sigma)``; ignored if `θ = 0`)
-- `seed`   : integer random seed (`nothing` = no seeding)
+- `z0`     : initial internal noise state ``η_0`` (default: `initial_noise_state(n, rng)`,
+             a draw from the stationary law; ignored for `WhiteNoise`)
+- `rng`    : random number generator for all draws (default `Random.default_rng()`)
+- `seed`   : integer seed applied to `rng` before simulating (`nothing` = no seeding)
 - `detect_reversals` : if `true`, detect reversals at every integration step and store
                        their times in the `reversals` field
 - `criterion` : `:zero_crossing` or `:Gammaitoni1998` (default; hysteresis with threshold `h0`)
@@ -101,39 +95,39 @@ interpretations coincide.
 
 # Integrator
 
-`X` is advanced with a Strang splitting: a half-step of the drift flow (`drift_flow`,
-exact when the model provides it, RK4 otherwise), a full noise step, and another drift
-half-step. The noise step is exact at any step size:
+Each step is `sde_step`, a Strang splitting: a half-step of the drift flow (`drift_flow`,
+exact when the model provides it, RK4 otherwise), a full noise step (`noise_step`), and
+another drift half-step. The noise step is exact at any step size:
 
-- `θ > 0`: the pair ``(\\int_t^{t+dt} \\zeta\\,ds,\\ \\zeta_{t+dt})`` is sampled from its
-  exact joint Gaussian transition [Gillespie_1996](@cite), so `dt` does not need to resolve `θ`.
+- `OUNoise`: the pair ``(\\int_t^{t+dt} η_s\\,ds,\\ η_{t+dt})`` is sampled from its exact
+  joint Gaussian transition (Gillespie, 1996), so `dt` does not need to resolve `θ`.
   Exact integration of the OU process is possible for any time step, and direct
-  numerical integration of the augmented `(X, ζ)` system should be avoided: it produces
+  numerical integration of the augmented `(X, η)` system should be avoided: it produces
   artificial spikes (spurious reversals) in the limit `θ → 0`.
-- `θ = 0`: the increment is ``\\bar{g}\\sqrt{2\\sigma\\, dt}\\, \\mathcal{N}(0,1)``.
+- `WhiteNoise`: the increment is ``g\\sqrt{2D\\, dt}\\, \\mathcal{N}(0,1)``.
 
 The remaining discretization error is the splitting error between drift and noise,
 controlled by `dt / relaxation_time(d)`. It does not depend on `θ`: the variance of the
-noise kick per step is at most its white-noise value ``\\bar{g}^2\\, 2\\sigma\\theta\\, dt``.
+noise kick per step is at most its white-noise value ``g^2\\, 2σ^2θ\\, dt``.
+
+# References
+- Gillespie, D. T. (1996). Exact numerical simulation of the Ornstein–Uhlenbeck process
+  and its integral. *Physical Review E*, 54(2), 2084–2091.
+  https://doi.org/10.1103/PhysRevE.54.2084
 """
-function simulate_colored_sde(d::AbstractDrift;
-    ḡ      :: Real,
-    θ      :: Real,
-    σ      :: Real,
+function simulate_colored_sde(d::AbstractDrift{1}, n::AbstractNoise{1};
     tspan              = (-2.0, 0.0),
     saveat             = 0.001,
     dt     :: Union{Nothing, Real} = nothing,
     X0     :: Union{Nothing, Real} = nothing,
     z0     :: Union{Nothing, Real} = nothing,
+    rng    :: AbstractRNG = Random.default_rng(),
     seed   :: Union{Nothing, Integer} = nothing,
     detect_reversals :: Bool = false,
     criterion :: Symbol = :Gammaitoni1998,
     h0 = nothing,
     name   :: Symbol = :SDE,
 )
-    ḡ, θ, σ = Float64(ḡ), Float64(θ), Float64(σ)
-    θ >= 0.0 || error("θ must be nonnegative.")
-    σ > 0.0  || error("σ must be strictly positive.")
     dt = isnothing(dt) ? 0.01 * relaxation_time(d) : Float64(dt)
     dt > 0.0 || error("dt must be strictly positive.")
 
@@ -158,15 +152,13 @@ function simulate_colored_sde(d::AbstractDrift;
     # Integration grid: steps of at most dt, landing exactly on every saveat time
     t_stops = _time_stops(tspan, saveat_vec, dt)
 
-    seed !== nothing && Random.seed!(seed)
-    white_noise = θ == 0.0
-    # OU forcing dζ = -ζ/θ dt + √(2σ/θ) dW, i.e. diffusion constant c = 2σ/θ in `_exact_ou_step`
-    c  = white_noise ? 0.0 : 2σ / θ
+    seed !== nothing && Random.seed!(rng, seed)
     x★ = Float64(equilibrium(d))
 
-    # Initial state: X and ζ (OU forcing; unused in the white-noise limit)
+    # Initial state: X and the internal noise state ζ (unused by WhiteNoise)
     X = X0 === nothing ? x★ : Float64(X0)
-    ζ = white_noise ? 0.0 : (z0 === nothing ? sqrt(σ) * randn() : Float64(z0))
+    ζ = n isa WhiteNoise ? 0.0 :
+        (z0 === nothing ? initial_noise_state(n, rng) : Float64(z0))
 
     X_out     = Vector{Float64}(undef, length(saveat_vec))   # observable at saveat times
     i_save    = 1                                            # next saveat index to fill
@@ -180,19 +172,9 @@ function simulate_colored_sde(d::AbstractDrift;
 
     for k in 2:length(t_stops)
         t0, t1 = t_stops[k - 1], t_stops[k]
-        Δt = t1 - t0
         x0 = observable(d, X)
 
-        # noise increment I = ∫_{t0}^{t1} ζ ds (exact for any Δt)
-        if white_noise
-            I = _white_noise_step(Δt, σ)
-        else
-            ζ, I = _exact_ou_step(ζ, Δt, θ, c)
-        end
-        # Strang splitting: drift half-step, noise kick, drift half-step
-        Xhalf = drift_flow(d, X, Δt / 2)
-        Xss   = Xhalf + ḡ * I
-        X     = drift_flow(d, Xss, Δt / 2)
+        X, ζ = sde_step(d, n, X, ζ, t1 - t0, rng)
 
         if detect_reversals
             state = _reversal_step!(reversals, state, t0, x0, t1, observable(d, X);
@@ -206,4 +188,32 @@ function simulate_colored_sde(d::AbstractDrift;
     @assert i_save == length(saveat_vec) + 1 "not every saveat time was reached"
 
     return SynthesisDataset(name, saveat_vec, SignedPaleointensity.(X_out), reversals)
+end
+
+"""
+    simulate_colored_sde(d::AbstractDrift{1}; ḡ, θ, σ, kwargs...)
+        -> SynthesisDataset{SignedPaleointensity}
+
+Keyword interface used by `simulate_Davis2021`, `simulate_DW` and the paper scripts, in
+the notation of the original code:
+
+```math
+dX = v(X)\\, dt + \\bar{g}\\, \\zeta\\, dt, \\qquad
+d\\zeta = -\\frac{\\zeta}{\\theta}\\, dt + \\sqrt{\\frac{2\\sigma}{\\theta}}\\, dW,
+```
+
+- `ḡ` : coupling, the `g` of `OUNoise`
+- `θ` : OU correlation time; `θ = 0` selects the white-noise limit
+- `σ` : stationary **variance** of ``\\zeta`` (the `σ²` of `OUNoise`); for `θ = 0`, the
+        limiting product ``\\theta\\sigma`` (the `D` of `WhiteNoise`)
+
+It builds `OUNoise(ḡ, σ, θ)` (or `WhiteNoise(ḡ, σ)` for `θ = 0`) with the positional
+constructors, which take the variance, and calls
+`simulate_colored_sde(d, noise; kwargs...)`, which documents the other arguments.
+"""
+function simulate_colored_sde(d::AbstractDrift{1}; ḡ::Real, θ::Real, σ::Real, kwargs...)
+    θ >= 0.0 || error("θ must be nonnegative.")
+    σ > 0.0  || error("σ must be strictly positive.")
+    n = θ == 0.0 ? WhiteNoise(ḡ, σ) : OUNoise(ḡ, σ, θ)
+    return simulate_colored_sde(d, n; kwargs...)
 end

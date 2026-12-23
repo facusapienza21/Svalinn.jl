@@ -31,7 +31,7 @@ Drift v(X) = (γ/2) X (1 - X²/X̄²) of the quartic potential U = γX⁴/(8X̄�
 Same equilibria (±X̄) and relaxation rate (v'(±X̄) = -γ) as `LogisticDoubleWell(γ, X̄)`,
 but smooth at X = 0. With y = X², dy/dt = γy(1 - y/X̄²) is logistic, so the flow is exact.
 """
-struct QuarticDoubleWell <: AbstractDrift
+struct QuarticDoubleWell <: AbstractDrift{1}
     γ :: Float64
     X̄ :: Float64
 end
@@ -74,7 +74,7 @@ wells: barrier height ΔU = γX̄² / (2(p + 2)) and curvature at the barrier to
 and p = 2 the quartic one. With y = |X/X̄|^p, dy/dt = γy(1 - y) is logistic, so the flow
 is exact for every p.
 """
-struct GenLogisticWell <: AbstractDrift
+struct GenLogisticWell <: AbstractDrift{1}
     γ :: Float64
     X̄ :: Float64
     p :: Float64
@@ -130,7 +130,7 @@ and a reversal is a phase slip by π in the direction set by the sign of a0 (so 
 process is not reversible in time). The dipole is cos(u + x_offset)/cos(u* + x_offset),
 normalized so that the stable states sit at ±1. The drift flow uses RK4.
 """
-struct PhaseDrift <: AbstractDrift
+struct PhaseDrift <: AbstractDrift{1}
     a0       :: Float64
     a1       :: Float64
     x_offset :: Float64
